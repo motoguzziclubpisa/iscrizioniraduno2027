@@ -6,12 +6,13 @@ const CONFIG = {
   IBAN: 'IT61 U020 0871 1320 0010 7354 780',
   SUBMIT_ENDPOINT: 'https://script.google.com/macros/s/AKfycbxuRFVEwSoR0wTWX0DTWAXGfa7WR2MPkrxyD05zzSqwT6LodJ6T5BH-MZwaQKVeUQ1q/exec',
   ORGANIZER_EMAIL: '',
-  DEADLINE_FILE: 'deadline.txt'
+  DEADLINE_FILE: 'deadline.txt',
+  PRICES_FILE: 'prezzi.txt'
 };
 
-// Data di fallback: usata SOLO se deadline.txt non è raggiungibile.
-// Deve essere la stessa del file. Formato: mese 0-based (2 = Marzo).
+// Valori di fallback (usati SOLO se i file di testo non sono raggiungibili)
 let SHIRT_DEADLINE = new Date(2027, 2, 4, 23, 59, 59);
+let PRICES = { base: 25, withShirt: 35, mgwcDiscount: 5, meals: { fri: 20, satPack: 15, satGala: 40, sun: 22 } };
 
 let CLUBS = [];
 let PANINI = [];
@@ -53,6 +54,57 @@ async function loadShirtDeadline() {
   }
 }
 
+async function loadPrices() {
+  try {
+    const res = await fetch(CONFIG.PRICES_FILE + '?v=' + Date.now(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    const lines = text.split(/\r?\n/);
+    
+    lines.forEach(line => {
+      line = line.trim();
+      if (!line || line.startsWith('#')) return;
+      const parts = line.split('=');
+      if (parts.length === 2) {
+        const key = parts[0].trim();
+        const val = parseInt(parts[1].trim(), 10);
+        if (!isNaN(val)) {
+          if (key === 'base') PRICES.base = val;
+          else if (key === 'withShirt') PRICES.withShirt = val;
+          else if (key === 'mgwcDiscount') PRICES.mgwcDiscount = val;
+          else if (key === 'mealFri') PRICES.meals.fri = val;
+          else if (key === 'mealSatPack') PRICES.meals.satPack = val;
+          else if (key === 'mealSatGala') PRICES.meals.satGala = val;
+          else if (key === 'mealSun') PRICES.meals.sun = val;
+        }
+      }
+    });
+    updateUIWithPrices();
+    console.log('Prezzi caricati da prezzi.txt:', PRICES);
+  } catch (e) {
+    console.warn('prezzi.txt non caricato, uso prezzi di fallback', e);
+  }
+}
+
+function updateUIWithPrices() {
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt('uiPriceBase', eur(PRICES.base));
+  setTxt('uiPriceWithShirt', eur(PRICES.withShirt));
+  setTxt('uiPriceMgwcDiscount', '-' + eur(PRICES.mgwcDiscount));
+  setTxt('uiPriceMealFri', eur(PRICES.meals.fri));
+  setTxt('uiPriceMealSatPack', eur(PRICES.meals.satPack));
+  setTxt('uiPriceMealSatGala', eur(PRICES.meals.satGala));
+  setTxt('uiPriceMealSun', eur(PRICES.meals.sun));
+  
+  setTxt('passUiPriceBase', eur(PRICES.base));
+  setTxt('passUiPriceWithShirt', eur(PRICES.withShirt));
+  setTxt('passUiPriceMgwcDiscount', '-' + eur(PRICES.mgwcDiscount));
+  setTxt('passUiPriceMealFri', eur(PRICES.meals.fri));
+  setTxt('passUiPriceMealSatPack', eur(PRICES.meals.satPack));
+  setTxt('passUiPriceMealSatGala', eur(PRICES.meals.satGala));
+  setTxt('passUiPriceMealSun', eur(PRICES.meals.sun));
+}
+
 function populateShirtDeadlineText() {
   var text = formatDeadlineDate(SHIRT_DEADLINE);
   var ids = ['shirtDeadlineTextPilot','shirtDeadlineTextPass','shirtDeadlineTextPilotScaduto','shirtDeadlineTextPassScaduto'];
@@ -82,8 +134,8 @@ function applyShirtDeadline() {
     if (passOpt) passOpt.classList.add('hidden');
     if (pilotNotice) pilotNotice.classList.remove('hidden');
     if (passNotice) passNotice.classList.remove('hidden');
-    var pilotBase = document.querySelector('input[name="regType"][value="25"]');
-    var passBase = document.querySelector('input[name="passRegType"][value="25"]');
+    var pilotBase = document.querySelector('input[name="regType"][value="base"]');
+    var passBase = document.querySelector('input[name="passRegType"][value="base"]');
     if (pilotBase) pilotBase.checked = true;
     if (passBase) passBase.checked = true;
   }
@@ -145,7 +197,6 @@ const MOTOMODELS = {
   ]
 };
 
-const PRICES = { base: 25, withShirt: 35, mgwcDiscount: 5, meals: { fri: 20, satPack: 15, satGala: 40, sun: 22 } };
 const MEAL_LABELS = { fri: 'Buffet Venerdì', satPack: 'Pranzo al sacco Sabato', satGala: 'Cena di Gala Sabato', sun: 'Pranzo Domenica' };
 let currentTotal = 25, submitting = false, paymentMethod = 'paypal';
 let reviewOrder = null;
@@ -259,8 +310,8 @@ $('pilotMoto').addEventListener('change', function() {
 });
 
 function buildPerson(prefix, p) {
-  const regValue = parseInt(document.querySelector('input[name="' + p.regName + '"]:checked').value, 10);
-  const withShirt = regValue === PRICES.withShirt;
+  const regValue = document.querySelector('input[name="' + p.regName + '"]:checked').value;
+  const withShirt = regValue === 'withShirt';
   const isMember = $(p.member).checked;
   const meals = {};
   let total = withShirt ? PRICES.withShirt : PRICES.base;
@@ -335,13 +386,13 @@ function renumberSections() {
 function resetPassengerFields() {
   ['passSurname','passFirstName','passEmail','passPhone','passMgwcCardNumber','passDietary','passPanino'].forEach((id) => { $(id).value = ''; });
   ['passMgwcMember','passMealFri','passMealSatPack','passMealSatGala','passMealSun'].forEach((id) => { $(id).checked = false; });
-  document.querySelector('input[name="passRegType"][value="25"]').checked = true;
+  document.querySelector('input[name="passRegType"][value="base"]').checked = true;
   $('passShirtSize').value = 'M';
 }
 function onPassengerToggle() { if (!$('hasPassenger').checked) resetPassengerFields(); updateTotal(); }
 
 function updateTotal() {
-  const pilotShirt = document.querySelector('input[name="regType"]:checked').value === String(PRICES.withShirt);
+  const pilotShirt = document.querySelector('input[name="regType"]:checked').value === 'withShirt';
   toggle('shirtSizeContainer', pilotShirt);
   const pilotMember = $('mgwcMember').checked;
   toggle('mgwcCardContainer', pilotMember);
@@ -360,7 +411,7 @@ function updateTotal() {
   setRequired('passSurname', hasPassenger);
   setRequired('passFirstName', hasPassenger);
 
-  const passShirt = hasPassenger && document.querySelector('input[name="passRegType"]:checked').value === String(PRICES.withShirt);
+  const passShirt = hasPassenger && document.querySelector('input[name="passRegType"]:checked').value === 'withShirt';
   toggle('passShirtSizeContainer', passShirt);
 
   const passMember = hasPassenger && $('passMgwcMember').checked;
@@ -429,8 +480,8 @@ function validateForm() {
   if (!isShirtOrderAllowed()) {
     const pilotRadio = document.querySelector('input[name="regType"]:checked');
     const passRadio = document.querySelector('input[name="passRegType"]:checked');
-    if ((pilotRadio && pilotRadio.value === String(PRICES.withShirt)) ||
-        ($('hasPassenger').checked && passRadio && passRadio.value === String(PRICES.withShirt))) {
+    if ((pilotRadio && pilotRadio.value === 'withShirt') ||
+        ($('hasPassenger').checked && passRadio && passRadio.value === 'withShirt')) {
       alert('Il termine per ordinare la maglietta (' + formatDeadlineDate(SHIRT_DEADLINE) + ') è scaduto. Seleziona "Base — Senza maglietta".');
       return false;
     }
@@ -682,7 +733,7 @@ async function submitBankFlow() {
   $('bankName').textContent = CONFIG.BANK_NAME;
   $('ibanValue').textContent = CONFIG.IBAN;
 
-  await Promise.all([loadClubs(), loadPanini(), loadShirtDeadline()]);
+  await Promise.all([loadClubs(), loadPanini(), loadShirtDeadline(), loadPrices()]);
   populateClubSelect();
   initMotoModels();
   populateListSelect('pilotPanino', PANINI);
