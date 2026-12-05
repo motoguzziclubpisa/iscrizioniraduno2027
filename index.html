@@ -1,369 +1,746 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Iscrizione Raduno - Moto Guzzi Club Pisa</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=799">
-</head>
-<body>
+const CONFIG = {
+  PAYPAL_ME_HANDLE: 'motoguzziclubpisa',
+  EVENT_YEAR: 2027,
+  BANK_HOLDER: 'Moto Guzzi Club Pisa Aquile Alfee',
+  BANK_NAME: 'UniCredit',
+  IBAN: 'IT61 U020 0871 1320 0010 7354 780',
+  SUBMIT_ENDPOINT: 'https://script.google.com/macros/s/AKfycbxuRFVEwSoR0wTWX0DTWAXGfa7WR2MPkrxyD05zzSqwT6LodJ6T5BH-MZwaQKVeUQ1q/exec',
+  ORGANIZER_EMAIL: '',
+  DEADLINE_FILE: 'deadline.txt',
+  PRICES_FILE: 'prezzi.txt'
+};
 
-  <header class="hero">
-    <div class="hero-inner">
-      <div class="hero-logo-container">
-        <img src="logo.png" alt="Aquile Alfee" class="hero-logo-img">
-      </div>
-      <div class="hero-text">
-        <h1 class="hero-title">Moto Guzzi Club <span class="hero-title-pisa">Pisa</span></h1>
-        <p class="hero-sub">2° Raduno "Aquile Alfee"</p>
-        <p class="hero-meta">Pisa 2, 3, 4 Aprile 2027 | Peccioli</p>
-        <p class="hero-tagline">Modulo Ufficiale Iscrizione &amp; Ristorazione</p>
-      </div>
-    </div>
-  </header>
+// Valori di fallback (usati SOLO se i file di testo non sono raggiungibili)
+let SHIRT_DEADLINE = new Date(2027, 2, 4, 23, 59, 59);
+let PRICES = { base: 25, withShirt: 35, mgwcDiscount: 5, meals: { fri: 20, satPack: 15, satGala: 40, sun: 22 } };
 
-  <div class="progress-container" id="progressBar">
-    <div class="progress-step active" data-target="section-1">
-      <div class="progress-badge"><span class="num">01</span> DATI</div>
-    </div>
-    <div class="progress-step" data-target="section-3">
-      <div class="progress-badge"><span class="num">02</span> QUOTA</div>
-    </div>
-    <div class="progress-step" data-target="section-5">
-      <div class="progress-badge"><span class="num">03</span> PASTI</div>
-    </div>
-    <div class="progress-step" data-target="section-7">
-      <div class="progress-badge"><span class="num">04</span> RIEPILOGO</div>
-    </div>
-  </div>
+let CLUBS = [];
+let PANINI = [];
 
-  <main class="page-container">
-    <form id="rallyForm" novalidate onsubmit="event.preventDefault();">
+function isShirtOrderAllowed() {
+  return new Date() <= SHIRT_DEADLINE;
+}
 
-      <div class="section" id="section-1">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">01</div>
-          <h2 class="section-title">Dati Anagrafici</h2>
-        </div>
-        <div class="section-body">
-          <div class="field-row">
-            <div class="field"><label for="pilotSurname" class="field-label">Cognome <span class="req">*</span></label><input type="text" id="pilotSurname" required autocomplete="family-name" class="input" placeholder="Rossi"></div>
-            <div class="field"><label for="pilotFirstName" class="field-label">Nome <span class="req">*</span></label><input type="text" id="pilotFirstName" required autocomplete="given-name" class="input" placeholder="Mario"></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label for="pilotEmail" class="field-label">Email <span class="req">*</span></label><input type="email" id="pilotEmail" required autocomplete="email" class="input" placeholder="mario.rossi@email.com"></div>
-            <div class="field"><label for="pilotPhone" class="field-label">Telefono <span class="req">*</span></label><input type="tel" id="pilotPhone" required autocomplete="tel" pattern="[0-9\s\+\-]{9,15}" class="input" placeholder="333 1234567"></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label for="pilotCity" class="field-label">Città <span class="req">*</span></label><input type="text" id="pilotCity" required class="input" placeholder="Pisa"></div>
-            <div class="field">
-              <label for="pilotClub" class="field-label">Club di Appartenenza <span class="req">*</span></label>
-              <input type="text" id="pilotClubSearch" class="input" placeholder="Scrivi la città (es. Pisa, Milano…)" autocomplete="off" style="margin-bottom: 0.25rem;">
-              <p class="text-sm text-gray-500" style="margin: 0 0 0.5rem 0;">Scrivi il nome della città per filtrare i club, poi scegli il tuo dall'elenco.</p>
-              <select id="pilotClub" required class="select"><option value="">Seleziona il tuo club...</option></select>
-              <input type="text" id="pilotClubAltro" class="hidden mt-2 input" placeholder="Scrivi il nome del club">
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="pilotMoto" class="field-label">Modello Moto Guzzi <span class="req">*</span></label>
-              <select id="pilotMoto" required class="select"><option value="">Seleziona il tuo modello...</option></select>
-              <input type="text" id="pilotMotoAltro" class="hidden mt-2 input" placeholder="Scrivi il modello della tua moto">
-            </div>
-          </div>
-          <div class="pt-4 border-t border-neutral-200 mt-4" style="padding-top: 1.5rem;">
-            <label class="inline-flex items-center cursor-pointer gap-3">
-              <input type="checkbox" id="hasPassenger" onchange="onPassengerToggle()" style="width: 1.5rem; height: 1.5rem;">
-              <span class="text-base font-bold text-gray-800">Partecipa anche un Passeggero</span>
-            </label>
-          </div>
-        </div>
-      </div>
+function formatDeadlineDate(date) {
+  var mesi = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+  return date.getDate() + ' ' + mesi[date.getMonth()] + ' ' + date.getFullYear();
+}
 
-      <div id="passengerContainer" class="hidden section">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">02</div>
-          <h2 class="section-title">Dati Passeggero</h2>
-        </div>
-        <div class="section-body">
-          <div class="field-row">
-            <div class="field"><label for="passSurname" class="field-label">Cognome <span class="req">*</span></label><input type="text" id="passSurname" class="input" placeholder="Bianchi"></div>
-            <div class="field"><label for="passFirstName" class="field-label">Nome <span class="req">*</span></label><input type="text" id="passFirstName" class="input" placeholder="Laura"></div>
-          </div>
-          <div class="field-row">
-            <div class="field"><label for="passEmail" class="field-label">Email</label><input type="email" id="passEmail" class="input" placeholder="laura.bianchi@email.com"></div>
-            <div class="field"><label for="passPhone" class="field-label">Telefono</label><input type="tel" id="passPhone" pattern="[0-9\s\+\-]{9,15}" class="input" placeholder="333 9876543"></div>
-          </div>
-        </div>
-      </div>
+async function loadShirtDeadline() {
+  try {
+    var res = await fetch(CONFIG.DEADLINE_FILE + '?v=' + Date.now(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    var text = await res.text();
+    var lines = text.split(/\r?\n/);
+    var dataStr = null;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      if (!l) continue;
+      if (l.charAt(0) === '#') continue;
+      dataStr = l;
+      break;
+    }
+    if (!dataStr) throw new Error('Nessuna data nel file');
+    var parts = dataStr.split('-');
+    if (parts.length !== 3) throw new Error('Formato non valido (atteso AAAA-MM-GG)');
+    var anno = parseInt(parts[0], 10);
+    var mese = parseInt(parts[1], 10) - 1;
+    var giorno = parseInt(parts[2], 10);
+    if (isNaN(anno) || isNaN(mese) || isNaN(giorno)) throw new Error('Data non valida');
+    SHIRT_DEADLINE = new Date(anno, mese, giorno, 23, 59, 59);
+    console.log('Data limite magliette caricata da deadline.txt:', formatDeadlineDate(SHIRT_DEADLINE));
+  } catch (e) {
+    console.warn('deadline.txt non caricato, uso data di fallback (' + formatDeadlineDate(SHIRT_DEADLINE) + '):', e);
+  }
+}
 
-      <div class="section" id="section-3">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">03</div>
-          <h2 class="section-title">Quota Pilota</h2>
-        </div>
-        <div class="section-body">
-          <div class="field">
-            <label class="field-label">Tipo di Iscrizione</label>
-            <div class="radio-group">
-              <label class="radio-card"><input type="radio" name="regType" value="25" checked onchange="updateTotal()"><span class="radio-card-inner"><span>Base — Senza maglietta</span><span class="radio-card-price">25,00 €</span></span></label>
-              <label class="radio-card" id="pilotShirtOption"><input type="radio" name="regType" value="35" onchange="updateTotal()"><span class="radio-card-inner"><span>Con maglietta</span><span class="radio-card-price">35,00 €</span></span></label>
-            </div>
-            <div id="pilotShirtDeadlineInfo" style="background:#eff6ff;border:1px solid #bfdbfe;padding:0.75rem 1rem;border-radius:8px;margin-top:0.75rem;">
-              <p style="margin:0;font-size:0.875rem;color:#1e40af;line-height:1.5;"><strong>📅 Termine per ordinare la maglietta:</strong> <span id="shirtDeadlineTextPilot"></span></p>
-            </div>
-            <div id="shirtDeadlineNoticePilot" class="hidden" style="background:#fef3c7;border:1px solid #fcd34d;padding:1rem;border-radius:8px;margin-top:0.75rem;">
-              <p style="margin:0;font-size:0.95rem;color:#92400e;"><strong>Termine per ordinare la maglietta scaduto</strong> (<span id="shirtDeadlineTextPilotScaduto"></span>). Puoi iscriverti con la quota Base da 25,00 €.</p>
-            </div>
-          </div>
-          <div id="shirtSizeContainer" class="hidden field mt-4">
-            <label for="shirtSize" class="field-label">Taglia Maglietta</label>
-            <select id="shirtSize" class="select"><option value="S">S</option><option value="M" selected>M</option><option value="L">L</option><option value="XL">XL</option><option value="XXL">XXL</option></select>
-          </div>
-          <div class="mt-4 pt-4 border-t border-neutral-200">
-            <label class="option-row option-highlight"><span class="option-row-left"><input type="checkbox" id="mgwcMember" onchange="updateTotal()">Socio MGWC in regola — sconto 5€</span><span class="option-row-price">-5,00 €</span></label>
-            <div id="mgwcCardContainer" class="hidden mt-3">
-              <label class="field-label">Numero Tessera MGWC <span class="req">*</span></label>
-              <div class="flex" style="max-width: 260px;">
-                <span class="inline-flex items-center px-3 bg-gray-100 border border-gray-300 border-r-0 font-mono text-sm text-gray-600 rounded-l-md">2027</span>
-                <input type="text" id="mgwcCardNumber" maxlength="4" pattern="[0-9]{4}" class="input" placeholder="0000" style="border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0;">
-              </div>
-              <p class="text-sm text-gray-500 mt-2">Inserisci le 4 cifre finali della tessera.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="passengerRegContainer" class="hidden section">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">04</div>
-          <h2 class="section-title">Quota Passeggero</h2>
-        </div>
-        <div class="section-body">
-          <div class="field">
-            <label class="field-label">Tipo di Iscrizione</label>
-            <div class="radio-group">
-              <label class="radio-card"><input type="radio" name="passRegType" value="25" checked onchange="updateTotal()"><span class="radio-card-inner"><span>Base — Senza maglietta</span><span class="radio-card-price">25,00 €</span></span></label>
-              <label class="radio-card" id="passShirtOption"><input type="radio" name="passRegType" value="35" onchange="updateTotal()"><span class="radio-card-inner"><span>Con maglietta</span><span class="radio-card-price">35,00 €</span></span></label>
-            </div>
-            <div id="passShirtDeadlineInfo" style="background:#eff6ff;border:1px solid #bfdbfe;padding:0.75rem 1rem;border-radius:8px;margin-top:0.75rem;">
-              <p style="margin:0;font-size:0.875rem;color:#1e40af;line-height:1.5;"><strong>📅 Termine per ordinare la maglietta:</strong> <span id="shirtDeadlineTextPass"></span></p>
-            </div>
-            <div id="shirtDeadlineNoticePass" class="hidden" style="background:#fef3c7;border:1px solid #fcd34d;padding:1rem;border-radius:8px;margin-top:0.75rem;">
-              <p style="margin:0;font-size:0.95rem;color:#92400e;"><strong>Termine per ordinare la maglietta scaduto</strong> (<span id="shirtDeadlineTextPassScaduto"></span>). Puoi iscrivere il passeggero con la quota Base da 25,00 €.</p>
-            </div>
-          </div>
-          <div id="passShirtSizeContainer" class="hidden field mt-4">
-            <label for="passShirtSize" class="field-label">Taglia Maglietta</label>
-            <select id="passShirtSize" class="select"><option value="S">S</option><option value="M" selected>M</option><option value="L">L</option><option value="XL">XL</option><option value="XXL">XXL</option></select>
-          </div>
-          <div class="mt-4 pt-4 border-t border-neutral-200">
-            <label class="option-row option-highlight"><span class="option-row-left"><input type="checkbox" id="passMgwcMember" onchange="updateTotal()">Socio MGWC in regola — sconto 5€</span><span class="option-row-price">-5,00 €</span></label>
-            <div id="passMgwcCardContainer" class="hidden mt-3">
-              <label class="field-label">Numero Tessera MGWC <span class="req">*</span></label>
-              <div class="flex" style="max-width: 260px;">
-                <span class="inline-flex items-center px-3 bg-gray-100 border border-gray-300 border-r-0 font-mono text-sm text-gray-600 rounded-l-md">2027</span>
-                <input type="text" id="passMgwcCardNumber" maxlength="4" pattern="[0-9]{4}" class="input" placeholder="0000" style="border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0;">
-              </div>
-              <p class="text-sm text-gray-500 mt-2">Inserisci le 4 cifre finali della tessera.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section" id="section-5">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">05</div>
-          <h2 class="section-title">Pasti Pilota</h2>
-        </div>
-        <div class="section-body">
-          <div class="option-list">
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="mealFri" onchange="updateTotal()">Buffet Venerdì</span><span class="option-row-price">20,00 €</span></label>
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="mealSatPack" onchange="updateTotal()">Pranzo al sacco Sabato</span><span class="option-row-price">15,00 €</span></label>
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="mealSatGala" onchange="updateTotal()">Cena di Gala Sabato</span><span class="option-row-price">40,00 €</span></label>
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="mealSun" onchange="updateTotal()">Pranzo Domenica</span><span class="option-row-price">22,00 €</span></label>
-          </div>
-          <div id="pilotSatPackDetails" class="hidden mt-4" style="background: #f9fafb; padding: 1.5rem; border-radius: 8px; border: 2px solid #e5e7eb;">
-            <p class="text-base font-bold mb-3" style="margin: 0 0 1rem 0; color: var(--ink);">Scegli il panino (acqua, frutta e dolce inclusi)</p>
-            <div class="field-row" style="margin-bottom: 0;">
-              <div class="field" style="margin-bottom: 0;">
-                <label for="pilotPanino" class="field-label">Panino <span class="req">*</span></label>
-                <select id="pilotPanino" class="select"><option value="">Seleziona il panino...</option></select>
-              </div>
-              <div class="field" style="margin-bottom: 0;">
-                <label class="field-label">Bibita</label>
-                <input type="text" class="input" value="Acqua 50cl (inclusa)" readonly style="background:#e5e7eb; cursor:not-allowed; color:#6b7280;">
-              </div>
-            </div>
-          </div>
-          <div class="field mt-5"><label for="pilotDietary" class="field-label">Intolleranze / Esigenze Alimentari</label><input type="text" id="pilotDietary" class="input" placeholder="Es. Vegetariano, Celiachia, Allergia a..."></div>
-        </div>
-      </div>
-
-      <div id="passengerMealsContainer" class="hidden section">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">06</div>
-          <h2 class="section-title">Pasti Passeggero</h2>
-        </div>
-        <div class="section-body">
-          <div class="option-list">
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="passMealFri" onchange="updateTotal()">Buffet Venerdì</span><span class="option-row-price">20,00 €</span></label>
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="passMealSatPack" onchange="updateTotal()">Pranzo al sacco Sabato</span><span class="option-row-price">15,00 €</span></label>
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="passMealSatGala" onchange="updateTotal()">Cena di Gala Sabato</span><span class="option-row-price">40,00 €</span></label>
-            <label class="option-row"><span class="option-row-left"><input type="checkbox" id="passMealSun" onchange="updateTotal()">Pranzo Domenica</span><span class="option-row-price">22,00 €</span></label>
-          </div>
-          <div id="passSatPackDetails" class="hidden mt-4" style="background: #f9fafb; padding: 1.5rem; border-radius: 8px; border: 2px solid #e5e7eb;">
-            <p class="text-base font-bold mb-3" style="margin: 0 0 1rem 0; color: var(--ink);">Scegli il panino del passeggero (acqua, frutta e dolce inclusi)</p>
-            <div class="field-row" style="margin-bottom: 0;">
-              <div class="field" style="margin-bottom: 0;">
-                <label for="passPanino" class="field-label">Panino <span class="req">*</span></label>
-                <select id="passPanino" class="select"><option value="">Seleziona il panino...</option></select>
-              </div>
-              <div class="field" style="margin-bottom: 0;">
-                <label class="field-label">Bibita</label>
-                <input type="text" class="input" value="Acqua 50cl (inclusa)" readonly style="background:#e5e7eb; cursor:not-allowed; color:#6b7280;">
-              </div>
-            </div>
-          </div>
-          <div class="field mt-5"><label for="passDietary" class="field-label">Intolleranze / Esigenze Alimentari</label><input type="text" id="passDietary" class="input" placeholder="Es. Vegetariano, Celiachia, Allergia a..."></div>
-        </div>
-      </div>
-
-      <div class="total-card">
-        <p class="total-label">Riepilogo finale</p>
-        <span id="totalDisplay" class="total-amount">25,00 €</span>
-        <ul id="summaryList" class="total-summary"></ul>
-      </div>
-
-      <div class="section" id="section-7">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">07</div>
-          <h2 class="section-title">Privacy & Consenso</h2>
-        </div>
-        <div class="section-body">
-          <label class="privacy-label">
-            <input type="checkbox" id="privacyConsent" required>
-            <span>Acconsento al trattamento dei dati personali forniti (anche del passeggero, se presente) ai soli fini dell'organizzazione del raduno, ai sensi del Reg. UE 2016/679 (GDPR). <span style="color: var(--red);">*</span><br><a href="#" target="_blank">Leggi l'informativa completa</a></span>
-          </label>
-          <p class="privacy-note">Dopo l'invio riceverai un'email con il riepilogo e le istruzioni per completare il pagamento. La tua iscrizione sarà confermata non appena il pagamento sarà registrato.</p>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-head">
-          <div class="section-num section-num-wrapper">08</div>
-          <h2 class="section-title">Metodo di Pagamento</h2>
-        </div>
-        <div class="section-body">
-          <div class="payment-toggle-group">
-            <button type="button" id="btnPaypal" onclick="setPaymentMethod('paypal')" class="payment-option is-active">PayPal</button>
-            <button type="button" id="btnBank" onclick="setPaymentMethod('bank')" class="payment-option">Bonifico Bancario</button>
-          </div>
-          <div id="paypalContainer">
-            <button type="button" id="paypalPayBtn" onclick="openReviewModal()" class="btn-paypal">Rivedi e Invia — PayPal</button>
-            <p id="paypalError" class="hidden text-sm text-red-600 text-center mt-3"></p>
-          </div>
-          <div id="bankContainer" class="hidden">
-            <div class="bank-info">
-              <p class="bank-info-title">Coordinate Bancarie</p>
-              <p class="bank-info-row"><strong>Intestatario:</strong> <span id="bankHolder"></span></p>
-              <p class="bank-info-row"><strong>Banca:</strong> <span id="bankName"></span></p>
-              <div class="bank-info-iban"><div><span class="bank-info-iban-label">IBAN</span><span id="ibanValue" class="bank-info-iban-code"></span></div><button type="button" onclick="copyIban()" class="btn-copy"><span id="copyBtnText">Copia IBAN</span></button></div>
-              <p class="bank-info-row"><strong>Causale:</strong> <span id="causaleValue" style="color: var(--red); font-weight: 700;"></span></p>
-            </div>
-            <button type="button" id="bankSubmitBtn" onclick="openReviewModal()" class="btn-primary mt-5" style="margin-top: 2rem;">Rivedi e Invia Iscrizione</button>
-            <p id="bankError" class="hidden text-sm text-red-600 text-center mt-3"></p>
-          </div>
-        </div>
-      </div>
-    </form>
-
-    <div id="successBox" class="hidden">
-      <div class="success-card">
-        <div class="success-icon"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
-        <h2 class="success-title">Iscrizione Inviata</h2>
-        <p class="text-gray-600 mb-6" style="font-size: 1.125rem;">Grazie per esserti iscritto al 2° Raduno "Aquile Alfee" del Moto Guzzi Club Pisa.</p>
-        <div class="bg-amber-50 border-l-4 border-amber-400 p-6 mb-6 text-left" style="border-radius: 8px;">
-          <p class="text-base text-amber-900" style="line-height: 1.6; margin: 0;">La tua iscrizione è ora in attesa di conferma del pagamento. Non appena l'organizzazione avrà verificato il pagamento, riceverai una seconda email di conferma definitiva.</p>
-        </div>
-        <p id="successNote" class="hidden text-sm text-red-600 mb-4"></p>
-        <div id="successDetails" class="bg-gray-50 p-6 text-left text-base border border-gray-200 mb-6 rounded-lg"></div>
-        <button type="button" onclick="window.print()" class="btn-secondary" style="width: 100%;">Stampa / salva riepilogo</button>
-      </div>
-    </div>
-  </main>
-
-  <div id="reviewModal" class="hidden modal-overlay">
-    <div class="modal-content">
-      <div class="modal-header"><h2 class="modal-title">Rivedi e Conferma</h2><p class="modal-subtitle">Controlla i dati prima di inviare</p></div>
-      <div id="reviewContent" class="modal-body space-y-4"></div>
-      <div class="modal-footer">
-        <div class="bg-amber-50 border border-amber-300 p-4 text-sm text-amber-800 text-center" style="border-radius: 8px;"><strong>Attenzione:</strong> cliccando "Invia Iscrizione Definitivamente" l'iscrizione sarà registrata nel nostro sistema (in attesa di pagamento).</div>
-        <div class="flex flex-col sm:flex-row gap-3 justify-end"><button type="button" onclick="closeReviewModal()" class="btn-secondary w-full sm:w-auto">Modifica</button><button type="button" onclick="proceedWithPayment()" class="btn-primary w-full sm:w-auto">Invia Definitivamente</button></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="errorModal" class="hidden modal-overlay">
-    <div class="modal-content" style="max-width: 28rem;">
-      <div class="error-header"><div style="margin-bottom: 1rem;"><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div><h2 class="modal-title" id="errorModalTitle" style="color: #fff;">Errore</h2></div>
-      <div class="modal-body" style="padding: 2rem;">
-        <p class="text-gray-800 text-base" id="errorModalMessage" style="line-height: 1.6;"></p>
-        <div class="bg-gray-50 border border-gray-200 p-5 mt-5 text-sm space-y-2" style="border-radius: 8px;"><p class="font-bold text-gray-800" style="margin: 0 0 0.5rem 0;">Se pensi sia un errore, contatta l'organizzazione:</p><p style="margin: 0;"><a href="mailto:motoguzziclubpisa@gmail.com" style="color: var(--red); text-decoration: underline; font-weight: 600;">motoguzziclubpisa@gmail.com</a></p><p style="margin: 0;"><a href="tel:+393297259560" style="color: var(--red); text-decoration: underline; font-weight: 600;">329 725 9560</a></p></div>
-      </div>
-      <div style="padding: 1.5rem 2rem; border-top: 1px solid #e5e5e5; background: #fafafa; text-align: right; border-radius: 0 0 16px 16px;"><button type="button" onclick="closeErrorModal()" class="btn-secondary">Chiudi</button></div>
-    </div>
-  </div>
-
-  <div id="loadingOverlay" class="hidden loading-overlay">
-    <div class="loading-content"><div class="spinner"></div><p class="loading-text">Invio iscrizione in corso...</p><p class="loading-subtext">Attendi qualche secondo, non chiudere la pagina.</p></div>
-  </div>
-
-  <footer class="page-footer">
-    <strong>Moto Guzzi Club Pisa — Aquile Alfee</strong>
-    <p style="margin: 0.5rem 0;">motoguzziclubpisa@gmail.com · 329 725 9560</p>
-    <p style="margin: 0.5rem 0 0 0; font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase;">2° Raduno Aquile Alfee · 2-4 Aprile 2027</p>
-  </footer>
-
-  <script src="app.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const sections = [
-        { id: 'section-1', index: 0 },
-        { id: 'section-3', index: 1 },
-        { id: 'section-5', index: 2 },
-        { id: 'section-7', index: 3 }
-      ];
-      const steps = document.querySelectorAll('.progress-step');
-
-      window.addEventListener('scroll', function() {
-        let currentIndex = 0;
-        const scrollPos = window.scrollY + 200;
-
-        sections.forEach(sec => {
-          const el = document.getElementById(sec.id);
-          if (el && scrollPos >= el.offsetTop) {
-            currentIndex = sec.index;
-          }
-        });
-
-        if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50) {
-          currentIndex = 3;
+async function loadPrices() {
+  try {
+    const res = await fetch(CONFIG.PRICES_FILE + '?v=' + Date.now(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    const lines = text.split(/\r?\n/);
+    
+    lines.forEach(line => {
+      line = line.trim();
+      if (!line || line.startsWith('#')) return;
+      const parts = line.split('=');
+      if (parts.length === 2) {
+        const key = parts[0].trim();
+        const val = parseInt(parts[1].trim(), 10);
+        if (!isNaN(val)) {
+          if (key === 'base') PRICES.base = val;
+          else if (key === 'withShirt') PRICES.withShirt = val;
+          else if (key === 'mgwcDiscount') PRICES.mgwcDiscount = val;
+          else if (key === 'mealFri') PRICES.meals.fri = val;
+          else if (key === 'mealSatPack') PRICES.meals.satPack = val;
+          else if (key === 'mealSatGala') PRICES.meals.satGala = val;
+          else if (key === 'mealSun') PRICES.meals.sun = val;
         }
-
-        steps.forEach((step, idx) => {
-          if (idx === currentIndex) {
-            step.classList.add('active');
-          } else {
-            step.classList.remove('active');
-          }
-        });
-      });
+      }
     });
-  </script>
-</body>
-</html>
+    updateUIWithPrices();
+    console.log('Prezzi caricati da prezzi.txt:', PRICES);
+  } catch (e) {
+    console.warn('prezzi.txt non caricato, uso prezzi di fallback', e);
+  }
+}
+
+function updateUIWithPrices() {
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt('uiPriceBase', eur(PRICES.base));
+  setTxt('uiPriceWithShirt', eur(PRICES.withShirt));
+  setTxt('uiPriceMgwcDiscount', '-' + eur(PRICES.mgwcDiscount));
+  setTxt('uiPriceMealFri', eur(PRICES.meals.fri));
+  setTxt('uiPriceMealSatPack', eur(PRICES.meals.satPack));
+  setTxt('uiPriceMealSatGala', eur(PRICES.meals.satGala));
+  setTxt('uiPriceMealSun', eur(PRICES.meals.sun));
+  
+  setTxt('passUiPriceBase', eur(PRICES.base));
+  setTxt('passUiPriceWithShirt', eur(PRICES.withShirt));
+  setTxt('passUiPriceMgwcDiscount', '-' + eur(PRICES.mgwcDiscount));
+  setTxt('passUiPriceMealFri', eur(PRICES.meals.fri));
+  setTxt('passUiPriceMealSatPack', eur(PRICES.meals.satPack));
+  setTxt('passUiPriceMealSatGala', eur(PRICES.meals.satGala));
+  setTxt('passUiPriceMealSun', eur(PRICES.meals.sun));
+}
+
+function populateShirtDeadlineText() {
+  var text = formatDeadlineDate(SHIRT_DEADLINE);
+  var ids = ['shirtDeadlineTextPilot','shirtDeadlineTextPass','shirtDeadlineTextPilotScaduto','shirtDeadlineTextPassScaduto'];
+  ids.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  });
+}
+
+function applyShirtDeadline() {
+  var infoPilot = document.getElementById('pilotShirtDeadlineInfo');
+  var infoPass = document.getElementById('passShirtDeadlineInfo');
+  var pilotOpt = document.getElementById('pilotShirtOption');
+  var passOpt = document.getElementById('passShirtOption');
+  var pilotNotice = document.getElementById('shirtDeadlineNoticePilot');
+  var passNotice = document.getElementById('shirtDeadlineNoticePass');
+
+  if (isShirtOrderAllowed()) {
+    if (infoPilot) infoPilot.classList.remove('hidden');
+    if (infoPass) infoPass.classList.remove('hidden');
+    if (pilotNotice) pilotNotice.classList.add('hidden');
+    if (passNotice) passNotice.classList.add('hidden');
+  } else {
+    if (infoPilot) infoPilot.classList.add('hidden');
+    if (infoPass) infoPass.classList.add('hidden');
+    if (pilotOpt) pilotOpt.classList.add('hidden');
+    if (passOpt) passOpt.classList.add('hidden');
+    if (pilotNotice) pilotNotice.classList.remove('hidden');
+    if (passNotice) passNotice.classList.remove('hidden');
+    var pilotBase = document.querySelector('input[name="regType"][value="base"]');
+    var passBase = document.querySelector('input[name="passRegType"][value="base"]');
+    if (pilotBase) pilotBase.checked = true;
+    if (passBase) passBase.checked = true;
+  }
+}
+
+async function loadClubs() {
+  try {
+    const res = await fetch('clubs.txt?v=' + Date.now(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    CLUBS = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  } catch (e) {
+    console.error('clubs.txt non caricato:', e);
+    CLUBS = [];
+  }
+}
+
+async function loadPanini() {
+  try {
+    const res = await fetch('panini.txt?v=' + Date.now(), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    PANINI = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  } catch (e) {
+    console.error('panini.txt non caricato:', e);
+    PANINI = [];
+  }
+}
+
+const MOTOMODELS = {
+  "Storiche (1921-1960)": [
+    "Normale 500", "Sport (13/14/15)", "GT (Norge, 16, 17)", "GTS", "Alce 500", "Airone 250", 
+    "Motoleggera 65 (Guzzino)", "Superalce 500", "Astore 500", "Falcone 500", 
+    "Galletto (160/175/192)", "Cardellino 73", "Zigolo (98/110)", "Lodola 175", 
+    "Stornello 125"
+  ],
+  "Anni '60 e '70 (1960-1979)": [
+    "V7 700", "V7 Special 750", "V7 750 Sport", "850 GT", "850 California", "T3 850",  
+    "Nuovo Falcone 500", "2C 4T", "254", "250 TS", "350 GTS", "400 GTS", 
+    "V850 Le Mans", "1000 SP", "V50 (1977)", "V35 (1977)", 
+    "V1000 Idroconvert", "V1000 G5"
+  ],
+  "Anni '80 e '90 (1980-1999)": [
+    "V50 Monza", "Le Mans III", "California II", "V65", "V35 Custom", 
+    "850 T5", "V65 Lario", "Le Mans 1000", "Custom 125", "California III", 
+    "1000 GT", "Nevada 350", "Targa 750", "Daytona 1000 IE", "Quota 1000", 
+    "Strada 1000", "1100 Sport", "V10 Centauro", "Quota 1100 ES", 
+    "V11 / V11 Sport / V11 Le Mans"
+  ],
+  "Moderne (2000 - oggi)": [
+    "Breva 750", "Breva 850", "Breva 1100", "Breva 1200", 
+    "Griso 850", "Griso 1100", "Griso 1200 8V", "California 1100 EV",
+    "Norge 850", "Norge 1200", "1200 Sport", 
+    "Stelvio 1200", "Stelvio 1200 NTX", "Bellagio 940", 
+    "California 1400 Custom", "California 1400 Touring", 
+    "Audace", "Eldorado 1400", "MGX-21 Flying Fortress", 
+    "V7 (Classic/Stone/Special/Racer)", "V9 Roamer", "V9 Bobber", 
+    "V85 TT", "V100 Mandello", "V100 Stelvio", "MGS-01 Corsa"
+  ]
+};
+
+const MEAL_LABELS = { fri: 'Buffet Venerdì', satPack: 'Pranzo al sacco Sabato', satGala: 'Cena di Gala Sabato', sun: 'Pranzo Domenica' };
+let currentTotal = 25, submitting = false, paymentMethod = 'paypal';
+let reviewOrder = null;
+const $ = (id) => document.getElementById(id);
+const titleCase = (t) => t.trim().toLowerCase().replace(/(^|[\s'\-])([a-zà-ÿ])/g, (m, sep, ch) => sep + ch.toUpperCase());
+const eur = (n) => n.toFixed(2).replace('.', ',') + ' €';
+
+function showLoading() {
+  $('loadingOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function hideLoading() {
+  $('loadingOverlay').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function populateClubSelect(filter = '') {
+  const selectClub = $('pilotClub');
+  const currentValue = selectClub.value;
+  while (selectClub.options.length > 1) { selectClub.remove(1); }
+  const f = (filter || '').toString().toLowerCase().trim();
+  const filtered = f ? CLUBS.filter(function (c) { return c.toLowerCase().indexOf(f) !== -1; }) : CLUBS;
+
+  if (CLUBS.length === 0) {
+    const optErr = document.createElement('option');
+    optErr.value = ''; optErr.textContent = 'Lista club non disponibile - usa ALTRO per scrivere il nome'; optErr.disabled = true;
+    selectClub.appendChild(optErr);
+  } else if (filtered.length === 0) {
+    const optEmpty = document.createElement('option');
+    optEmpty.value = ''; optEmpty.textContent = 'Nessun club trovato per "' + filter + '"'; optEmpty.disabled = true;
+    selectClub.appendChild(optEmpty);
+  } else {
+    filtered.forEach(function (club) {
+      const opt = document.createElement('option');
+      opt.value = club; opt.textContent = club;
+      selectClub.appendChild(opt);
+    });
+  }
+  const optNone = document.createElement('option');
+  optNone.value = 'NESSUN CLUB'; optNone.textContent = 'NESSUN CLUB';
+  selectClub.appendChild(optNone);
+  const optAltro = document.createElement('option');
+  optAltro.value = 'ALTRO'; optAltro.textContent = 'ALTRO (specifica)';
+  selectClub.appendChild(optAltro);
+
+  if (currentValue) {
+    const stillThere = Array.prototype.some.call(selectClub.options, function (o) { return o.value === currentValue; });
+    if (stillThere) selectClub.value = currentValue;
+  }
+}
+
+function populateListSelect(selectId, list) {
+  const sel = $(selectId);
+  while (sel.options.length > 1) sel.remove(1);
+  list.forEach(function (item) {
+    const opt = document.createElement('option');
+    opt.value = item; opt.textContent = item;
+    sel.appendChild(opt);
+  });
+}
+
+function initMotoModels() {
+  const selectMoto = $('pilotMoto');
+  for (const [groupName, models] of Object.entries(MOTOMODELS)) {
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = groupName;
+    models.forEach(model => {
+      const opt = document.createElement('option');
+      opt.value = model; opt.textContent = model;
+      optgroup.appendChild(opt);
+    });
+    selectMoto.appendChild(optgroup);
+  }
+  const optMotoAltro = document.createElement('option');
+  optMotoAltro.value = 'ALTRO'; optMotoAltro.textContent = 'ALTRO (specifica)';
+  selectMoto.appendChild(optMotoAltro);
+}
+
+$('pilotClubSearch').addEventListener('input', function () { populateClubSelect(this.value); });
+
+$('pilotClub').addEventListener('change', function () {
+  const altroInput = $('pilotClubAltro');
+  if (this.value === 'ALTRO') {
+    altroInput.classList.remove('hidden');
+    altroInput.required = true;
+    altroInput.focus();
+  } else {
+    altroInput.classList.add('hidden');
+    altroInput.required = false;
+    altroInput.value = '';
+  }
+  const searchInput = $('pilotClubSearch');
+  if (searchInput && searchInput.value) {
+    searchInput.value = '';
+    populateClubSelect('');
+  }
+});
+
+$('pilotMoto').addEventListener('change', function() {
+  const altroInput = $('pilotMotoAltro');
+  if (this.value === 'ALTRO') {
+    altroInput.classList.remove('hidden');
+    altroInput.required = true;
+    altroInput.focus();
+  } else {
+    altroInput.classList.add('hidden');
+    altroInput.required = false;
+    altroInput.value = '';
+  }
+});
+
+function buildPerson(prefix, p) {
+  const regValue = document.querySelector('input[name="' + p.regName + '"]:checked').value;
+  const withShirt = regValue === 'withShirt';
+  const isMember = $(p.member).checked;
+  const meals = {};
+  let total = withShirt ? PRICES.withShirt : PRICES.base;
+  const lines = [{ label: withShirt ? 'Iscrizione con maglietta' : 'Iscrizione base', amount: total }];
+
+  let cardValue = null;
+  if (isMember) {
+    const suffix = $(p.card).value.trim();
+    cardValue = '2027' + suffix;
+    lines.push({ label: 'Sconto socio MGWC (tessera ' + (cardValue || '—') + ')', amount: -PRICES.mgwcDiscount });
+    total -= PRICES.mgwcDiscount;
+  }
+  if (withShirt) lines[0].label += ' (taglia ' + $(p.shirt).value + ')';
+
+  const satPackOn = $(p.meals.satPack).checked;
+  const panino = satPackOn ? $(p.panino).value : '';
+  const bibita = satPackOn ? 'ACQUA 50CL' : '';
+
+  Object.keys(PRICES.meals).forEach((k) => {
+    const on = $(p.meals[k]).checked; meals[k] = on;
+    if (on) { total += PRICES.meals[k]; lines.push({ label: MEAL_LABELS[k], amount: PRICES.meals[k] }); }
+  });
+
+  const surname = titleCase($(p.surname).value);
+  const firstName = titleCase($(p.first).value);
+  return {
+    surname: surname, firstName: firstName, name: (firstName + ' ' + surname).trim(),
+    email: $(p.email).value.trim(), phone: $(p.phone).value.trim(),
+    shirtSize: withShirt ? $(p.shirt).value : null,
+    mgwcMember: isMember, mgwcCard: cardValue,
+    meals: meals, lines: lines, subtotal: total,
+    dietary: $(p.dietary).value.trim(),
+    panino: panino,
+    bibita: bibita,
+    frutta: satPackOn ? 'Sì' : ''
+  };
+}
+
+const PILOT_IDS = { regName: 'regType', shirt: 'shirtSize', member: 'mgwcMember', card: 'mgwcCardNumber', surname: 'pilotSurname', first: 'pilotFirstName', email: 'pilotEmail', phone: 'pilotPhone', dietary: 'pilotDietary', panino: 'pilotPanino', meals: { fri: 'mealFri', satPack: 'mealSatPack', satGala: 'mealSatGala', sun: 'mealSun' } };
+const PASS_IDS = { regName: 'passRegType', shirt: 'passShirtSize', member: 'passMgwcMember', card: 'passMgwcCardNumber', surname: 'passSurname', first: 'passFirstName', email: 'passEmail', phone: 'passPhone', dietary: 'passDietary', panino: 'passPanino', meals: { fri: 'passMealFri', satPack: 'passMealSatPack', satGala: 'passMealSatGala', sun: 'passMealSun' } };
+
+function getOrder() {
+  const pilot = buildPerson('', PILOT_IDS);
+  pilot.city = $('pilotCity').value.trim();
+  let clubValue = $('pilotClub').value;
+  if (clubValue === 'ALTRO') clubValue = $('pilotClubAltro').value.trim();
+  pilot.club = clubValue;
+  let motoValue = $('pilotMoto').value;
+  if (motoValue === 'ALTRO') motoValue = $('pilotMotoAltro').value.trim();
+  pilot.moto = motoValue;
+
+  const hasPassenger = $('hasPassenger').checked;
+  const passenger = hasPassenger ? buildPerson('pass', PASS_IDS) : null;
+  const total = Math.max(pilot.subtotal + (passenger ? passenger.subtotal : 0), 0);
+  return { pilot: pilot, passenger: passenger, total: total, currency: 'EUR', year: CONFIG.EVENT_YEAR };
+}
+
+function setRequired(id, on) { const el = $(id); if (on) el.setAttribute('required', 'true'); else el.removeAttribute('required'); }
+function toggle(id, show) { $(id).classList.toggle('hidden', !show); }
+
+function renumberSections() {
+  var sections = document.querySelectorAll('.section');
+  var n = 0;
+  sections.forEach(function (section) {
+    if (section.classList.contains('hidden')) return;
+    n++;
+    var numEl = section.querySelector('.section-num');
+    if (numEl) numEl.textContent = (n < 10 ? '0' : '') + n;
+  });
+}
+
+function resetPassengerFields() {
+  ['passSurname','passFirstName','passEmail','passPhone','passMgwcCardNumber','passDietary','passPanino'].forEach((id) => { $(id).value = ''; });
+  ['passMgwcMember','passMealFri','passMealSatPack','passMealSatGala','passMealSun'].forEach((id) => { $(id).checked = false; });
+  document.querySelector('input[name="passRegType"][value="base"]').checked = true;
+  $('passShirtSize').value = 'M';
+}
+function onPassengerToggle() { if (!$('hasPassenger').checked) resetPassengerFields(); updateTotal(); }
+
+function updateTotal() {
+  const pilotShirt = document.querySelector('input[name="regType"]:checked').value === 'withShirt';
+  toggle('shirtSizeContainer', pilotShirt);
+  const pilotMember = $('mgwcMember').checked;
+  toggle('mgwcCardContainer', pilotMember);
+  setRequired('mgwcCardNumber', pilotMember);
+  if (!pilotMember) $('mgwcCardNumber').value = '';
+
+  const pilotSatPack = $('mealSatPack').checked;
+  toggle('pilotSatPackDetails', pilotSatPack);
+  setRequired('pilotPanino', pilotSatPack);
+  if (!pilotSatPack) { $('pilotPanino').value = ''; }
+
+  const hasPassenger = $('hasPassenger').checked;
+  toggle('passengerContainer', hasPassenger);
+  toggle('passengerRegContainer', hasPassenger);
+  toggle('passengerMealsContainer', hasPassenger);
+  setRequired('passSurname', hasPassenger);
+  setRequired('passFirstName', hasPassenger);
+
+  const passShirt = hasPassenger && document.querySelector('input[name="passRegType"]:checked').value === 'withShirt';
+  toggle('passShirtSizeContainer', passShirt);
+
+  const passMember = hasPassenger && $('passMgwcMember').checked;
+  toggle('passMgwcCardContainer', passMember);
+  setRequired('passMgwcCardNumber', passMember);
+  if (!passMember) $('passMgwcCardNumber').value = '';
+
+  const passSatPack = hasPassenger && $('passMealSatPack').checked;
+  toggle('passSatPackDetails', passSatPack);
+  setRequired('passPanino', passSatPack);
+  if (!passSatPack) { $('passPanino').value = ''; }
+
+  const order = getOrder();
+  currentTotal = order.total;
+  $('totalDisplay').innerText = eur(order.total);
+
+  const list = $('summaryList');
+  list.innerHTML = '';
+  const addGroup = (title, person) => {
+    const head = document.createElement('li');
+    head.className = 'summary-group-title';
+    head.textContent = title;
+    list.appendChild(head);
+    person.lines.forEach((l) => {
+      const li = document.createElement('li');
+      const a = document.createElement('span'); a.textContent = l.label;
+      const b = document.createElement('span'); b.textContent = (l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount));
+      li.appendChild(a); li.appendChild(b);
+      list.appendChild(li);
+    });
+  };
+  addGroup('Pilota', order.pilot);
+  if (order.passenger) addGroup('Passeggero', order.passenger);
+  updateCausale();
+  renumberSections();
+}
+
+function causaleText() { return 'Raduno Pisa ' + CONFIG.EVENT_YEAR; }
+function updateCausale() { $('causaleValue').textContent = causaleText(); }
+
+function setPaymentMethod(method) {
+  paymentMethod = method;
+  $('btnPaypal').classList.toggle('is-active', method === 'paypal');
+  $('btnBank').classList.toggle('is-active', method === 'bank');
+  toggle('paypalContainer', method === 'paypal');
+  toggle('bankContainer', method === 'bank');
+}
+
+function copyIban() {
+  const text = $('ibanValue').innerText;
+  const done = () => { $('copyBtnText').innerText = 'Copiato'; setTimeout(() => { $('copyBtnText').innerText = 'Copia IBAN'; }, 2000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+  } else { fallbackCopy(); }
+  function fallbackCopy() {
+    const ta = document.createElement('textarea'); ta.value = text;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); done();
+  }
+}
+
+function validateForm() {
+  const form = $('rallyForm');
+  if (!form.reportValidity()) return false;
+
+  if (!isShirtOrderAllowed()) {
+    const pilotRadio = document.querySelector('input[name="regType"]:checked');
+    const passRadio = document.querySelector('input[name="passRegType"]:checked');
+    if ((pilotRadio && pilotRadio.value === 'withShirt') ||
+        ($('hasPassenger').checked && passRadio && passRadio.value === 'withShirt')) {
+      alert('Il termine per ordinare la maglietta (' + formatDeadlineDate(SHIRT_DEADLINE) + ') è scaduto. Seleziona "Base — Senza maglietta".');
+      return false;
+    }
+  }
+
+  const clubSelect = $('pilotClub');
+  if (!clubSelect.value) { alert('Seleziona il tuo Club di Appartenenza.'); clubSelect.focus(); return false; }
+  if (clubSelect.value === 'ALTRO' && !$('pilotClubAltro').value.trim()) { alert('Inserisci il nome del tuo club.'); $('pilotClubAltro').focus(); return false; }
+
+  const motoSelect = $('pilotMoto');
+  if (!motoSelect.value) { alert('Seleziona il tuo modello di Moto Guzzi.'); motoSelect.focus(); return false; }
+  if (motoSelect.value === 'ALTRO' && !$('pilotMotoAltro').value.trim()) { alert('Inserisci il modello della tua moto.'); $('pilotMotoAltro').focus(); return false; }
+
+  if ($('mgwcMember').checked) {
+    const cardNum = $('mgwcCardNumber').value.trim();
+    if (cardNum.length !== 4 || isNaN(cardNum)) { alert('Inserisci le 4 cifre finali della tessera MGWC.'); $('mgwcCardNumber').focus(); return false; }
+  }
+  if ($('hasPassenger').checked) {
+    if ($('passMgwcMember').checked) {
+      const passCardNum = $('passMgwcCardNumber').value.trim();
+      if (passCardNum.length !== 4 || isNaN(passCardNum)) { alert('Inserisci le 4 cifre finali della tessera MGWC del passeggero.'); $('passMgwcCardNumber').focus(); return false; }
+    }
+    const missing = !$('passSurname').value.trim() ? 'passSurname' : (!$('passFirstName').value.trim() ? 'passFirstName' : null);
+    if (missing) { $(missing).focus(); return false; }
+  }
+  if (!$('pilotSurname').value.trim()) { $('pilotSurname').focus(); return false; }
+  if (!$('pilotFirstName').value.trim()) { $('pilotFirstName').focus(); return false; }
+  return true;
+}
+
+async function sendRegistration(order, payment) {
+  const payload = { submittedAt: new Date().toISOString(), event: 'Raduno Aquile Alfee ' + CONFIG.EVENT_YEAR, order: order, payment: payment };
+  if (CONFIG.SUBMIT_ENDPOINT) {
+    try {
+      const res = await fetch(CONFIG.SUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      let responseData = {};
+      try { responseData = await res.json(); } catch (e) { responseData = { ok: true }; }
+      if (responseData.ok === false) {
+        return { ok: false, mode: 'endpoint', error: responseData.error || 'UNKNOWN', message: responseData.message || 'Errore sconosciuto. Contatta l\'organizzazione.' };
+      }
+      return { ok: true, mode: 'endpoint' };
+    } catch (e) {
+      return { ok: false, mode: 'endpoint', error: 'NETWORK', message: 'Errore di connessione. Controlla la rete e riprova.' };
+    }
+  }
+  return { ok: true, mode: 'none' };
+}
+
+function showSuccess(order, payment, sendResult) {
+  $('rallyForm').classList.add('hidden');
+  $('successBox').classList.remove('hidden');
+  const box = $('successDetails'); box.innerHTML = '';
+  const add = (text, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; box.appendChild(d); };
+  const addPerson = (title, p) => {
+    add(title + ': ' + p.name, 'font-bold pt-2');
+    if (p.email) add('Email: ' + p.email);
+    if (p.phone) add('Telefono: ' + p.phone);
+    if (title === 'Pilota' && p.moto) add('Moto: ' + p.moto);
+    p.lines.forEach((l) => add('• ' + l.label + ': ' + (l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount))));
+    if (p.panino) add('• Pranzo al sacco: ' + p.panino + ' + Acqua 50cl + Frutta e Dolce');
+  };
+  addPerson('Pilota', order.pilot);
+  if (order.passenger) addPerson('Passeggero', order.passenger);
+  add('Totale: ' + eur(order.total), 'font-bold text-lg pt-3');
+  add('Metodo scelto: ' + payment.method, 'pt-1');
+  if (payment.method === 'Bonifico bancario') {
+    add('IBAN: ' + CONFIG.IBAN, 'mt-2');
+    add('Causale: ' + causaleText());
+  } else if (payment.method === 'PayPal') {
+    const a = document.createElement('a');
+    a.href = payment.url; a.target = '_blank'; a.rel = 'noopener';
+    a.className = 'inline-block mt-3 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold px-4 py-2 rounded';
+    a.textContent = 'Apri PayPal e completa il pagamento';
+    box.appendChild(a);
+  }
+  const note = $('successNote');
+  if (!sendResult.ok) {
+    note.textContent = 'Attenzione: non siamo riusciti a trasmettere i dati. Salva questo riepilogo e contattaci.';
+    note.classList.remove('hidden');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openReviewModal() {
+  $('bankError').classList.add('hidden');
+  $('paypalError').classList.add('hidden');
+  if (!validateForm()) return;
+  const order = getOrder();
+  reviewOrder = order;
+  const box = $('reviewContent');
+  box.innerHTML = '';
+
+  const renderPerson = (title, p, extraFields) => {
+    const div = document.createElement('div');
+    div.className = 'bg-gray-50 p-4 border border-neutral-200';
+    let html = `<h3 class="text-lg font-bold mb-3 border-b border-neutral-300 pb-2" style="color: var(--red); text-transform: uppercase; letter-spacing: 0.03em; font-family: 'Barlow Condensed', sans-serif;">${title}</h3>`;
+    html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">`;
+    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Nome</span><p class="font-semibold mt-0.5">${p.name}</p></div>`;
+    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Email</span><p class="font-semibold mt-0.5 break-all">${p.email || '-'}</p></div>`;
+    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Telefono</span><p class="font-semibold mt-0.5">${p.phone || '-'}</p></div>`;
+    if (extraFields) extraFields.forEach(f => {
+      html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">${f.label}</span><p class="font-semibold mt-0.5">${f.value || '-'}</p></div>`;
+    });
+    html += `</div>`;
+    html += `<div class="mt-4 pt-3 border-t border-neutral-300">`;
+    html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mb-2">Dettaglio Iscrizione</p>`;
+    p.lines.forEach(l => {
+      html += `<div class="flex justify-between text-sm py-1"><span>${l.label}</span><span class="font-semibold">${(l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount))}</span></div>`;
+    });
+    const mealsOn = Object.keys(p.meals).filter(k => p.meals[k]);
+    if (mealsOn.length > 0) {
+      html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Pasti Prenotati</p>`;
+      html += `<p class="text-sm">${mealsOn.map(k => MEAL_LABELS[k]).join(', ')}</p>`;
+    }
+    if (p.panino) {
+      html += `<div class="mt-3 p-3 text-sm" style="background: #fef3c7; border: 1px solid #fcd34d;">`;
+      html += `<p class="font-semibold" style="margin: 0 0 0.25rem 0;">Pranzo al sacco Sabato</p>`;
+      html += `<p style="margin: 0;">Panino: <strong>${p.panino || '-'}</strong></p>`;
+      html += `<p style="margin: 0;">Bibita: <strong>Acqua 50cl</strong></p>`;
+      html += `<p style="margin: 0;">Frutta e Dolce: <strong>inclusi</strong></p>`;
+      html += `</div>`;
+    }
+    if (p.dietary) {
+      html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Intolleranze / Esigenze</p>`;
+      html += `<p class="text-sm bg-amber-50 border border-amber-200 p-2">${p.dietary}</p>`;
+    }
+    html += `<div class="flex justify-between text-base font-bold mt-3 pt-3 border-t border-neutral-300" style="color: var(--red);"><span>Subtotale</span><span>${eur(p.subtotal)}</span></div>`;
+    html += `</div>`;
+    div.innerHTML = html;
+    box.appendChild(div);
+  };
+
+  renderPerson('Pilota', order.pilot, [
+    { label: 'Città', value: order.pilot.city },
+    { label: 'Club', value: order.pilot.club },
+    { label: 'Moto', value: order.pilot.moto }
+  ]);
+  if (order.passenger) renderPerson('Passeggero', order.passenger, null);
+
+  const totalDiv = document.createElement('div');
+  totalDiv.style.background = '#0a0a0a';
+  totalDiv.style.borderLeft = '4px solid var(--red)';
+  totalDiv.style.padding = '1.5rem';
+  totalDiv.style.textAlign = 'center';
+  const methodLabel = paymentMethod === 'paypal' ? 'PayPal' : 'Bonifico Bancario';
+  totalDiv.innerHTML = `
+    <p style="color: #a3a3a3; font-size: 0.6875rem; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 700; margin: 0;">Totale da pagare</p>
+    <p style="color: #ffffff; font-family: 'Barlow Condensed', sans-serif; font-size: 2.75rem; font-weight: 700; line-height: 1; margin: 0.5rem 0; letter-spacing: -0.02em;">${eur(order.total)}</p>
+    <p style="color: #a3a3a3; font-size: 0.875rem; margin: 0;">Metodo: <strong style="color: #fff;">${methodLabel}</strong></p>
+  `;
+  box.appendChild(totalDiv);
+
+  if (paymentMethod === 'bank') {
+    const ibanDiv = document.createElement('div');
+    ibanDiv.className = 'bg-blue-50 border border-blue-200 p-4 text-sm';
+    ibanDiv.innerHTML = `
+      <p class="font-bold text-blue-900 mb-2" style="font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.05em;">Coordinate Bancarie</p>
+      <p class="text-blue-900"><strong>Intestatario:</strong> ${CONFIG.BANK_HOLDER}</p>
+      <p class="text-blue-900"><strong>IBAN:</strong> <span class="font-mono">${CONFIG.IBAN}</span></p>
+      <p class="text-blue-900"><strong>Causale:</strong> Raduno Pisa ${CONFIG.EVENT_YEAR}</p>
+    `;
+    box.appendChild(ibanDiv);
+  }
+
+  if (!$('privacyConsent').checked) {
+    const warn = document.createElement('div');
+    warn.className = 'bg-amber-50 border border-amber-300 p-3 text-sm text-amber-800';
+    warn.innerHTML = 'Devi accettare l\'informativa privacy prima di inviare.';
+    box.appendChild(warn);
+  }
+
+  $('reviewModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeReviewModal() {
+  $('reviewModal').classList.add('hidden');
+  document.body.style.overflow = '';
+  reviewOrder = null;
+}
+
+async function proceedWithPayment() {
+  if (!$('privacyConsent').checked) { alert('Devi accettare l\'informativa privacy per procedere.'); return; }
+  if (!reviewOrder) return;
+  $('reviewModal').classList.add('hidden');
+  document.body.style.overflow = '';
+  showLoading();
+  if (paymentMethod === 'paypal') await submitPaypalFlow();
+  else await submitBankFlow();
+}
+
+function showErrorModal(message) {
+  var title = 'Errore';
+  var msg = message || 'Non è stato possibile completare l\'iscrizione.';
+  if (msg.indexOf('già iscritto') !== -1 || msg.indexOf('DUPLICATE') !== -1) { title = 'Iscrizione Già Registrata'; }
+  else if (msg.indexOf('termine') !== -1 || msg.indexOf('SHIRT_DEADLINE') !== -1) { title = 'Termine Scaduto'; }
+  else if (msg.indexOf('connessione') !== -1 || msg.indexOf('rete') !== -1) { title = 'Errore di Connessione'; }
+  else if (msg.indexOf('server') !== -1) { title = 'Errore del Server'; }
+  var titleEl = document.getElementById('errorModalTitle');
+  if (titleEl) titleEl.textContent = title;
+  $('errorModalMessage').textContent = msg;
+  $('errorModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeErrorModal() {
+  $('errorModal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+function paypalUrl(total) { return 'https://www.paypal.me/' + encodeURIComponent(CONFIG.PAYPAL_ME_HANDLE) + '/' + total.toFixed(2) + 'EUR'; }
+
+async function submitPaypalFlow() {
+  if (submitting) return;
+  submitting = true;
+  $('paypalError').classList.add('hidden');
+  const order = reviewOrder;
+  const url = paypalUrl(order.total);
+  const payment = { method: 'PayPal', transactionId: null, status: 'in attesa di pagamento', url: url };
+  const result = await sendRegistration(order, payment);
+  hideLoading();
+  if (!result.ok) { submitting = false; reviewOrder = null; showErrorModal(result.message); return; }
+  window.open(url, '_blank', 'noopener');
+  reviewOrder = null;
+  showSuccess(order, payment, result);
+  submitting = false;
+}
+
+async function submitBankFlow() {
+  if (submitting || !reviewOrder) return;
+  submitting = true;
+  $('bankError').classList.add('hidden');
+  const order = reviewOrder;
+  const payment = { method: 'Bonifico bancario', transactionId: null, status: 'in attesa di pagamento' };
+  const result = await sendRegistration(order, payment);
+  hideLoading();
+  if (!result.ok) { submitting = false; reviewOrder = null; showErrorModal(result.message); return; }
+  reviewOrder = null;
+  showSuccess(order, payment, result);
+  submitting = false;
+}
+
+(async function init() {
+  $('bankHolder').textContent = CONFIG.BANK_HOLDER;
+  $('bankName').textContent = CONFIG.BANK_NAME;
+  $('ibanValue').textContent = CONFIG.IBAN;
+
+  await Promise.all([loadClubs(), loadPanini(), loadShirtDeadline(), loadPrices()]);
+  populateClubSelect();
+  initMotoModels();
+  populateListSelect('pilotPanino', PANINI);
+  populateListSelect('passPanino', PANINI);
+
+  populateShirtDeadlineText();
+  applyShirtDeadline();
+
+  updateTotal();
+})();
