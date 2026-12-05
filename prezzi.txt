@@ -1,0 +1,8 @@
+# Prezzi Raduno Aquile Alfee 2027
+base=1    
+withShirt=1.5
+mgwcDiscount=0.5
+mealFri=0.8
+mealSatPack=2
+mealSatGala=3
+mealSun=2
