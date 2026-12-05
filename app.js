@@ -67,7 +67,7 @@ async function loadPrices() {
       const parts = line.split('=');
       if (parts.length === 2) {
         const key = parts[0].trim();
-        const val = parseInt(parts[1].trim(), 10);
+        const val = parseFloat(parts[1].trim().replace(',', '.'));
         if (!isNaN(val)) {
           if (key === 'base') PRICES.base = val;
           else if (key === 'withShirt') PRICES.withShirt = val;
