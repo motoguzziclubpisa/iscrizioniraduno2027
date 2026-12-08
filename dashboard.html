@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Raduno - Aquile Alfee 2027</title>
+  <title>Dashboard Secondo Raduno - Aquile Alfee 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -11,13 +11,15 @@
     .title-font { font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; }
     .passenger-row { font-style: italic; color: #6b7280; }
     .passenger-row td:nth-child(2) { padding-left: 2.5rem !important; }
+    /* Sticky header funziona meglio con questo trucco su alcuni browser */
+    .sticky-header th { position: sticky; top: 0; z-index: 10; background-color: #1f2937; }
   </style>
 </head>
 <body class="text-gray-800 pb-20">
 
   <header class="bg-[#c8102e] text-white py-6 px-4 shadow-md text-center">
     <h1 class="text-3xl md:text-4xl title-font font-bold">Riepilogo Iscrizioni Raduno</h1>
-    <p class="text-red-100 mt-1 font-medium">Aquile Alfee 2027 - 2-4 Aprile</p>
+    <p class="text-red-100 mt-1 font-medium">Aquile Alfee 2027 - Pisa | Peccioli 2-4 Aprile</p>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
@@ -46,10 +48,10 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-lg shadow overflow-hidden border border-gray-200">
+    <div class="bg-white rounded-lg shadow border border-gray-200">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
-          <thead class="bg-gray-800 text-white text-xs uppercase tracking-wider">
+          <thead class="bg-gray-800 text-white text-xs uppercase tracking-wider sticky-header">
             <tr>
               <th class="p-3 font-semibold w-12 text-center">Ruolo</th>
               <th class="p-3 font-semibold">Nome</th>
@@ -57,7 +59,7 @@
               <th class="p-3 font-semibold">Città</th>
               <th class="p-3 font-semibold">Pasti</th>
               <th class="p-3 font-semibold text-center">Maglia</th>
-              <th class="p-3 font-semibold text-center">Visita</th> <!-- NUOVA COLONNA -->
+              <th class="p-3 font-semibold text-center">Visita</th>
               <th class="p-3 font-semibold text-right">Quota</th>
               <th class="p-3 font-semibold text-right">Totale</th>
               <th class="p-3 font-semibold text-center">Pagato</th>
@@ -164,7 +166,7 @@
           <td class="p-3 font-normal text-gray-600">${r.citta || '-'}</td>
           <td class="p-3 font-normal text-gray-600 text-xs">${r.pasti || '-'}</td>
           <td class="p-3 text-center font-bold text-blue-700">${magliaVis}</td>
-          <td class="p-3 text-center text-indigo-700">${visitaVis}</td> <!-- VALORE VISITA -->
+          <td class="p-3 text-center text-indigo-700">${visitaVis}</td>
           <td class="p-3 text-right">€ ${Number(r.quota).toFixed(2).replace('.', ',')}</td>
           <td class="p-3 text-right text-[#c8102e]">${r.totale !== '' ? '€ ' + Number(r.totale).toFixed(2).replace('.', ',') : ''}</td>
           <td class="p-3 text-center">
