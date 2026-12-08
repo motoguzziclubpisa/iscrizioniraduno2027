@@ -105,10 +105,22 @@ function updateUIWithPrices() {
   setTxt('passUiPriceMealSun', eur(PRICES.meals.sun));
 }
 
+async function loadVisits() {
+  try {
+    const res = await fetch(CONFIG.SUBMIT_ENDPOINT + '?action=visits&t=' + Date.now(), { cache: 'no-store' });
+    const json = await res.json();
+    if (json.ok) {
+      const elBel = document.getElementById('visitsBelvedere');
+      const elOss = document.getElementById('visitsOsservatorio');
+      if (elBel) elBel.textContent = json.belvedere.available + ' posti rimasti';
+      if (elOss) elOss.textContent = json.osservatorio.available + ' posti rimasti';
+    }
+  } catch(e) { console.warn('Impossibile caricare i posti delle visite'); }
+}
+
 function populateShirtDeadlineText() {
   var text = formatDeadlineDate(SHIRT_DEADLINE);
-  var ids = ['shirtDeadlineTextPilot','shirtDeadlineTextPass','shirtDeadlineTextPilotScaduto','shirtDeadlineTextPassScaduto'];
-  ids.forEach(function (id) {
+  ['shirtDeadlineTextPilot','shirtDeadlineTextPass','shirtDeadlineTextPilotScaduto','shirtDeadlineTextPassScaduto'].forEach(id => {
     var el = document.getElementById(id);
     if (el) el.textContent = text;
   });
@@ -121,80 +133,33 @@ function applyShirtDeadline() {
   var passOpt = document.getElementById('passShirtOption');
   var pilotNotice = document.getElementById('shirtDeadlineNoticePilot');
   var passNotice = document.getElementById('shirtDeadlineNoticePass');
-
   if (isShirtOrderAllowed()) {
-    if (infoPilot) infoPilot.classList.remove('hidden');
-    if (infoPass) infoPass.classList.remove('hidden');
-    if (pilotNotice) pilotNotice.classList.add('hidden');
-    if (passNotice) passNotice.classList.add('hidden');
+    if (infoPilot) infoPilot.classList.remove('hidden'); if (infoPass) infoPass.classList.remove('hidden');
+    if (pilotNotice) pilotNotice.classList.add('hidden'); if (passNotice) passNotice.classList.add('hidden');
   } else {
-    if (infoPilot) infoPilot.classList.add('hidden');
-    if (infoPass) infoPass.classList.add('hidden');
-    if (pilotOpt) pilotOpt.classList.add('hidden');
-    if (passOpt) passOpt.classList.add('hidden');
-    if (pilotNotice) pilotNotice.classList.remove('hidden');
-    if (passNotice) passNotice.classList.remove('hidden');
+    if (infoPilot) infoPilot.classList.add('hidden'); if (infoPass) infoPass.classList.add('hidden');
+    if (pilotOpt) pilotOpt.classList.add('hidden'); if (passOpt) passOpt.classList.add('hidden');
+    if (pilotNotice) pilotNotice.classList.remove('hidden'); if (passNotice) passNotice.classList.remove('hidden');
     var pilotBase = document.querySelector('input[name="regType"][value="base"]');
     var passBase = document.querySelector('input[name="passRegType"][value="base"]');
-    if (pilotBase) pilotBase.checked = true;
-    if (passBase) passBase.checked = true;
+    if (pilotBase) pilotBase.checked = true; if (passBase) passBase.checked = true;
   }
 }
 
 async function loadClubs() {
-  try {
-    const res = await fetch('clubs.txt?v=' + Date.now(), { cache: 'no-cache' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    CLUBS = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  } catch (e) {
-    console.error('clubs.txt non caricato:', e);
-    CLUBS = [];
-  }
+  try { const res = await fetch('clubs.txt?v=' + Date.now(), { cache: 'no-cache' }); const text = await res.text(); CLUBS = text.split('\n').map(l => l.trim()).filter(l => l.length > 0); }
+  catch (e) { CLUBS = []; }
 }
-
 async function loadPanini() {
-  try {
-    const res = await fetch('panini.txt?v=' + Date.now(), { cache: 'no-cache' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    PANINI = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  } catch (e) {
-    console.error('panini.txt non caricato:', e);
-    PANINI = [];
-  }
+  try { const res = await fetch('panini.txt?v=' + Date.now(), { cache: 'no-cache' }); const text = await res.text(); PANINI = text.split('\n').map(l => l.trim()).filter(l => l.length > 0); }
+  catch (e) { PANINI = []; }
 }
 
 const MOTOMODELS = {
-  "Storiche (1921-1960)": [
-    "Normale 500", "Sport (13/14/15)", "GT (Norge, 16, 17)", "GTS", "Alce 500", "Airone 250", 
-    "Motoleggera 65 (Guzzino)", "Superalce 500", "Astore 500", "Falcone 500", 
-    "Galletto (160/175/192)", "Cardellino 73", "Zigolo (98/110)", "Lodola 175", 
-    "Stornello 125"
-  ],
-  "Anni '60 e '70 (1960-1979)": [
-    "V7 700", "V7 Special 750", "V7 750 Sport", "850 GT", "850 California", "T3 850",  
-    "Nuovo Falcone 500", "2C 4T", "254", "250 TS", "350 GTS", "400 GTS", 
-    "V850 Le Mans", "1000 SP", "V50 (1977)", "V35 (1977)", 
-    "V1000 Idroconvert", "V1000 G5"
-  ],
-  "Anni '80 e '90 (1980-1999)": [
-    "V50 Monza", "Le Mans III", "California II", "V65", "V35 Custom", 
-    "850 T5", "V65 Lario", "Le Mans 1000", "Custom 125", "California III", 
-    "1000 GT", "Nevada 350", "Targa 750", "Daytona 1000 IE", "Quota 1000", 
-    "Strada 1000", "1100 Sport", "V10 Centauro", "Quota 1100 ES", 
-    "V11 / V11 Sport / V11 Le Mans"
-  ],
-  "Moderne (2000 - oggi)": [
-    "Breva 750", "Breva 850", "Breva 1100", "Breva 1200", 
-    "Griso 850", "Griso 1100", "Griso 1200 8V", "California 1100 EV",
-    "Norge 850", "Norge 1200", "1200 Sport", 
-    "Stelvio 1200", "Stelvio 1200 NTX", "Bellagio 940", 
-    "California 1400 Custom", "California 1400 Touring", 
-    "Audace", "Eldorado 1400", "MGX-21 Flying Fortress", 
-    "V7 (Classic/Stone/Special/Racer)", "V9 Roamer", "V9 Bobber", 
-    "V85 TT", "V100 Mandello", "V100 Stelvio", "MGS-01 Corsa"
-  ]
+  "Storiche (1921-1960)": ["Normale 500", "Sport (13/14/15)", "GT (Norge, 16, 17)", "GTS", "Alce 500", "Airone 250", "Motoleggera 65 (Guzzino)", "Superalce 500", "Astore 500", "Falcone 500", "Galletto (160/175/192)", "Cardellino 73", "Zigolo (98/110)", "Lodola 175", "Stornello 125"],
+  "Anni '60 e '70 (1960-1979)": ["V7 700", "V7 Special 750", "V7 750 Sport", "850 GT", "850 California", "T3 850", "Nuovo Falcone 500", "2C 4T", "254", "250 TS", "350 GTS", "400 GTS", "V850 Le Mans", "1000 SP", "V50 (1977)", "V35 (1977)", "V1000 Idroconvert", "V1000 G5"],
+  "Anni '80 e '90 (1980-1999)": ["V50 Monza", "Le Mans III", "California II", "V65", "V35 Custom", "850 T5", "V65 Lario", "Le Mans 1000", "Custom 125", "California III", "1000 GT", "Nevada 350", "Targa 750", "Daytona 1000 IE", "Quota 1000", "Strada 1000", "1100 Sport", "V10 Centauro", "Quota 1100 ES", "V11 / V11 Sport / V11 Le Mans"],
+  "Moderne (2000 - oggi)": ["Breva 750", "Breva 850", "Breva 1100", "Breva 1200", "Griso 850", "Griso 1100", "Griso 1200 8V", "California 1100 EV", "Norge 850", "Norge 1200", "1200 Sport", "Stelvio 1200", "Stelvio 1200 NTX", "Bellagio 940", "California 1400 Custom", "California 1400 Touring", "Audace", "Eldorado 1400", "MGX-21 Flying Fortress", "V7 (Classic/Stone/Special/Racer)", "V9 Roamer", "V9 Bobber", "V85 TT", "V100 Mandello", "V100 Stelvio", "MGS-01 Corsa"]
 };
 
 const MEAL_LABELS = { fri: 'Buffet Venerdì', satPack: 'Pranzo al sacco Sabato', satGala: 'Cena di Gala Sabato', sun: 'Pranzo Domenica' };
@@ -363,8 +328,18 @@ function getOrder() {
   if (motoValue === 'ALTRO') motoValue = $('pilotMotoAltro').value.trim();
   pilot.moto = motoValue;
 
+  // Logica Visita
+  const visitChoice = document.querySelector('input[name="visitChoice"]:checked').value;
+  pilot.visit = visitChoice;
+
   const hasPassenger = $('hasPassenger').checked;
   const passenger = hasPassenger ? buildPerson('pass', PASS_IDS) : null;
+  
+  if (passenger) {
+    const passVisitCheck = $('passVisitCheck').checked;
+    passenger.visit = (passVisitCheck && visitChoice !== '') ? visitChoice : '';
+  }
+
   const total = Math.max(pilot.subtotal + (passenger ? passenger.subtotal : 0), 0);
   return { pilot: pilot, passenger: passenger, total: total, currency: 'EUR', year: CONFIG.EVENT_YEAR };
 }
@@ -385,7 +360,7 @@ function renumberSections() {
 
 function resetPassengerFields() {
   ['passSurname','passFirstName','passEmail','passPhone','passMgwcCardNumber','passDietary','passPanino'].forEach((id) => { $(id).value = ''; });
-  ['passMgwcMember','passMealFri','passMealSatPack','passMealSatGala','passMealSun'].forEach((id) => { $(id).checked = false; });
+  ['passMgwcMember','passMealFri','passMealSatPack','passMealSatGala','passMealSun','passVisitCheck'].forEach((id) => { $(id).checked = false; });
   document.querySelector('input[name="passRegType"][value="base"]').checked = true;
   $('passShirtSize').value = 'M';
 }
@@ -423,6 +398,12 @@ function updateTotal() {
   toggle('passSatPackDetails', passSatPack);
   setRequired('passPanino', passSatPack);
   if (!passSatPack) { $('passPanino').value = ''; }
+
+  // Gestione visibilità visita passeggero
+  const visitChoice = document.querySelector('input[name="visitChoice"]:checked').value;
+  const showPassVisit = hasPassenger && visitChoice !== '';
+  toggle('passVisitContainer', showPassVisit);
+  if (!showPassVisit) $('passVisitCheck').checked = false;
 
   const order = getOrder();
   currentTotal = order.total;
@@ -547,6 +528,7 @@ function showSuccess(order, payment, sendResult) {
     if (title === 'Pilota' && p.moto) add('Moto: ' + p.moto);
     p.lines.forEach((l) => add('• ' + l.label + ': ' + (l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount))));
     if (p.panino) add('• Pranzo al sacco: ' + p.panino + ' + Acqua 50cl + Frutta e Dolce');
+    if (p.visit) add('• Visita: ' + p.visit);
   };
   addPerson('Pilota', order.pilot);
   if (order.passenger) addPerson('Passeggero', order.passenger);
@@ -607,6 +589,12 @@ function openReviewModal() {
       html += `<p style="margin: 0;">Panino: <strong>${p.panino || '-'}</strong></p>`;
       html += `<p style="margin: 0;">Bibita: <strong>Acqua 50cl</strong></p>`;
       html += `<p style="margin: 0;">Frutta e Dolce: <strong>inclusi</strong></p>`;
+      html += `</div>`;
+    }
+    if (p.visit) {
+      html += `<div class="mt-3 p-3 text-sm" style="background: #e0f2fe; border: 1px solid #7dd3fc;">`;
+      html += `<p class="font-semibold" style="margin: 0 0 0.25rem 0;">Visita Guidata</p>`;
+      html += `<p style="margin: 0;">${p.visit}</p>`;
       html += `</div>`;
     }
     if (p.dietary) {
@@ -733,7 +721,7 @@ async function submitBankFlow() {
   $('bankName').textContent = CONFIG.BANK_NAME;
   $('ibanValue').textContent = CONFIG.IBAN;
 
-  await Promise.all([loadClubs(), loadPanini(), loadShirtDeadline(), loadPrices()]);
+  await Promise.all([loadClubs(), loadPanini(), loadShirtDeadline(), loadPrices(), loadVisits()]);
   populateClubSelect();
   initMotoModels();
   populateListSelect('pilotPanino', PANINI);
