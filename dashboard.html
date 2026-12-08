@@ -56,7 +56,8 @@
               <th class="p-3 font-semibold">Club</th>
               <th class="p-3 font-semibold">Città</th>
               <th class="p-3 font-semibold">Pasti</th>
-              <th class="p-3 font-semibold text-center">Maglia</th> <!-- NUOVA COLONNA -->
+              <th class="p-3 font-semibold text-center">Maglia</th>
+              <th class="p-3 font-semibold text-center">Visita</th> <!-- NUOVA COLONNA -->
               <th class="p-3 font-semibold text-right">Quota</th>
               <th class="p-3 font-semibold text-right">Totale</th>
               <th class="p-3 font-semibold text-center">Pagato</th>
@@ -144,7 +145,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-6 text-gray-500">Nessun risultato trovato.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="text-center py-6 text-gray-500">Nessun risultato trovato.</td></tr>';
         return;
       }
 
@@ -153,8 +154,8 @@
         tr.className = r.ruolo === 'Passeggero' ? 'passenger-row bg-gray-50 hover:bg-gray-100 transition' : 'font-bold text-gray-800 hover:bg-gray-50 transition';
         
         const nomeVis = r.ruolo === 'Passeggero' ? '↳ ' + r.nome : r.nome;
-        // Se la maglietta è 'no' o vuota, mettiamo un trattino, altrimenti mostriamo la taglia
         const magliaVis = (r.maglietta && r.maglietta !== 'no') ? r.maglietta : '-';
+        const visitaVis = r.visita || '-';
         
         tr.innerHTML = `
           <td class="p-3 text-center text-gray-500 font-normal">${r.ruolo === 'Pilota' ? 'Pilota' : 'Pass.'}</td>
@@ -162,7 +163,8 @@
           <td class="p-3 font-normal text-gray-600">${r.club || '-'}</td>
           <td class="p-3 font-normal text-gray-600">${r.citta || '-'}</td>
           <td class="p-3 font-normal text-gray-600 text-xs">${r.pasti || '-'}</td>
-          <td class="p-3 text-center font-bold text-blue-700">${magliaVis}</td> <!-- MOSTRA TAGLIA -->
+          <td class="p-3 text-center font-bold text-blue-700">${magliaVis}</td>
+          <td class="p-3 text-center text-indigo-700">${visitaVis}</td> <!-- VALORE VISITA -->
           <td class="p-3 text-right">€ ${Number(r.quota).toFixed(2).replace('.', ',')}</td>
           <td class="p-3 text-right text-[#c8102e]">${r.totale !== '' ? '€ ' + Number(r.totale).toFixed(2).replace('.', ',') : ''}</td>
           <td class="p-3 text-center">
