@@ -11,6 +11,20 @@
     .title-font { font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; }
     .passenger-row { font-style: italic; color: #6b7280; }
     .passenger-row td:nth-child(2) { padding-left: 2.5rem !important; }
+    
+    /* FORZA LO STICKY HEADER IN MODO ASSOLUTO */
+    .table-sticky {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .table-sticky thead th {
+      position: -webkit-sticky; /* Per Safari */
+      position: sticky;
+      top: 0;
+      z-index: 9999;
+      background-color: #1f2937; /* Colore scuro del club */
+      border-bottom: 2px solid #374151;
+    }
   </style>
 </head>
 <body class="text-gray-800 pb-20">
@@ -46,24 +60,23 @@
       </div>
     </div>
 
+    <!-- Rimosso il max-h, la tabella scorre con la pagina ma i titoli restano fissi -->
     <div class="bg-white rounded-lg shadow border border-gray-200">
-      <!-- Aggiunto max-h-[70vh] per dare un'altezza fissa e far scrollare solo l'interno -->
-      <div class="overflow-x-auto overflow-y-auto max-h-[70vh] relative">
-        <!-- border-separate al posto di border-collapse per far funzionare lo sticky -->
-        <table class="w-full text-left border-separate border-spacing-0">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left table-sticky">
           <thead class="text-white text-xs uppercase tracking-wider">
             <tr>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold w-12 text-center border-b border-gray-600">Ruolo</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold border-b border-gray-600">Nome</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold border-b border-gray-600">Club</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold border-b border-gray-600">Città</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold border-b border-gray-600">Pasti</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold text-center border-b border-gray-600">Maglia</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold text-center border-b border-gray-600">Visita</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold text-right border-b border-gray-600">Quota</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold text-right border-b border-gray-600">Totale</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold text-center border-b border-gray-600">Pagato</th>
-              <th class="sticky top-0 z-20 bg-gray-800 p-3 font-semibold text-center border-b border-gray-600">Pres.</th>
+              <th class="p-3 font-semibold w-12 text-center">Ruolo</th>
+              <th class="p-3 font-semibold">Nome</th>
+              <th class="p-3 font-semibold">Club</th>
+              <th class="p-3 font-semibold">Città</th>
+              <th class="p-3 font-semibold">Pasti</th>
+              <th class="p-3 font-semibold text-center">Maglia</th>
+              <th class="p-3 font-semibold text-center">Visita</th>
+              <th class="p-3 font-semibold text-right">Quota</th>
+              <th class="p-3 font-semibold text-right">Totale</th>
+              <th class="p-3 font-semibold text-center">Pagato</th>
+              <th class="p-3 font-semibold text-center">Pres.</th>
             </tr>
           </thead>
           <tbody id="tableBody" class="text-sm divide-y divide-gray-100"></tbody>
