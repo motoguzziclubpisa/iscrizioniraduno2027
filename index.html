@@ -233,6 +233,49 @@
         </div>
       </div>
 
+      <!-- NUOVA SEZIONE: VISITE GUIDATE -->
+      <div class="section" id="section-visits">
+        <div class="section-head">
+          <div class="section-num section-num-wrapper">07</div>
+          <h2 class="section-title">Visite Guidate del Sabato</h2>
+        </div>
+        <div class="section-body">
+          <p class="text-sm text-gray-600 mb-4">Dopo il pranzo, potrai scegliere di partecipare a una delle due visite guidate (gratuite). I posti sono limitati.</p>
+          
+          <div class="radio-group">
+            <label class="radio-card">
+              <input type="radio" name="visitChoice" value="" checked onchange="updateTotal()">
+              <span class="radio-card-inner">
+                <span>Nessuna visita</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="visitChoice" value="Belvedere" onchange="updateTotal()">
+              <span class="radio-card-inner">
+                <span>Centro Trattamento Rifiuti (Belvedere)</span>
+                <span class="text-xs text-gray-500" id="visitsBelvedere">Caricamento...</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="visitChoice" value="Osservatorio" onchange="updateTotal()">
+              <span class="radio-card-inner">
+                <span>Osservatorio Astrofili di Libbiano</span>
+                <span class="text-xs text-gray-500" id="visitsOsservatorio">Caricamento...</span>
+              </span>
+            </label>
+          </div>
+          
+          <div id="passVisitContainer" class="hidden mt-4">
+            <label class="option-row option-highlight">
+              <span class="option-row-left">
+                <input type="checkbox" id="passVisitCheck" onchange="updateTotal()">
+                Anche il passeggero partecipa alla visita
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+
       <div class="total-card">
         <p class="total-label">Riepilogo finale</p>
         <span id="totalDisplay" class="total-amount">25,00 €</span>
@@ -241,7 +284,7 @@
 
       <div class="section" id="section-7">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">07</div>
+          <div class="section-num section-num-wrapper">08</div>
           <h2 class="section-title">Privacy & Consenso</h2>
         </div>
         <div class="section-body">
@@ -255,7 +298,7 @@
 
       <div class="section">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">08</div>
+          <div class="section-num section-num-wrapper">09</div>
           <h2 class="section-title">Metodo di Pagamento</h2>
         </div>
         <div class="section-body">
