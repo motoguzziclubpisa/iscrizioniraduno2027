@@ -191,7 +191,7 @@ const VISIT_INFO = {
     subtitle: 'Il più grande museo italiano dedicato alle due ruote',
     html: '<p>Il Museo Piaggio, inaugurato nel 2000 a Pontedera negli storici locali dell\'ex officina attrezzeria, è il più grande e completo museo italiano dedicato alle due ruote.</p>' +
           '<p>Completamente rinnovato nel 2018, occupa 5.000 m² con oltre 350 pezzi esposti, tra cui la celebre collezione Vespa, i prodotti Ape e Porter e la straordinaria raccolta dei marchi sportivi del Gruppo (Aprilia, Gilera e Moto Guzzi), che insieme vantano 104 Titoli Mondiali.</p>' +
-          '<p>Il museo ripercorre oltre un secolo di storia industriale italiana — dalle navi agli aerei, dai treni agli scooter — e ospita mostre temporanee che hanno visto protagonisti artisti come Dalì, Picasso e Burri. Nel 2003 è stato premiato come Miglior Museo d\'Impresa in Italia.</p>' +
+          '<p>Il museo ripercorre oltre un secolo di storia industriale italiana — dalle navi agli aerei, dai treni agli scooter — e ospita mostre temporanee che hanno visto protagonisti artisti come Dalì, Picasso e Burri. Nel 2003 è stato premiato come Miglior Museo d\'Impresa in Italia.</p>' 
           
   }
 };
