@@ -389,13 +389,25 @@
 
   <script src="app.js?v=4"></script>
   <script>
-    // Indicatore di sezione: mostra solo la sezione attualmente visibile nello scorrimento
+    // Indicatore di sezione: mostra solo la sezione attuale.
+    // Il numero conta solo le sezioni con classe "section", come renumberSections() in app.js.
+    // Il riepilogo non è numerato e compare senza numero.
     document.addEventListener('DOMContentLoaded', function () {
       const bar = document.getElementById('progressBar');
       const elementi = Array.from(document.querySelectorAll('[data-step]'));
 
       function visibili() {
         return elementi.filter(el => el.offsetParent !== null);
+      }
+
+      function numeroSezione(el, lista) {
+        if (!el.classList.contains('section')) return '';
+        let n = 0;
+        for (const x of lista) {
+          if (x.classList.contains('section')) n++;
+          if (x === el) break;
+        }
+        return String(n).padStart(2, '0');
       }
 
       function aggiornaBarra() {
@@ -412,9 +424,11 @@
         }
 
         const el = vis[corrente];
+        const num = numeroSezione(el, vis);
+        const prefisso = num ? '<span class="num">' + num + '</span> ' : '';
         bar.innerHTML =
-          '<div class="progress-step active"><div class="progress-badge"><span class="num">' +
-          String(corrente + 1).padStart(2, '0') + '</span> ' + el.dataset.step.toUpperCase() +
+          '<div class="progress-step active"><div class="progress-badge">' +
+          prefisso + el.dataset.step.toUpperCase() +
           '</div></div>';
       }
 
