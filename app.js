@@ -168,6 +168,13 @@ let reviewOrder = null;
 const $ = (id) => document.getElementById(id);
 const titleCase = (t) => t.trim().toLowerCase().replace(/(^|[\s'\-])([a-zà-ÿ])/g, (m, sep, ch) => sep + ch.toUpperCase());
 const eur = (n) => n.toFixed(2).replace('.', ',') + ' €';
+// SICUREZZA: escape HTML per prevenire XSS nei campi che finiscono in innerHTML
+const esc = (v) => String(v == null ? '' : v)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
 
 function showLoading() {
   $('loadingOverlay').classList.remove('hidden');
@@ -564,29 +571,29 @@ function openReviewModal() {
   const renderPerson = (title, p, extraFields) => {
     const div = document.createElement('div');
     div.className = 'bg-gray-50 p-4 border border-neutral-200';
-    let html = `<h3 class="text-lg font-bold mb-3 border-b border-neutral-300 pb-2" style="color: var(--red); text-transform: uppercase; letter-spacing: 0.03em; font-family: 'Barlow Condensed', sans-serif;">${title}</h3>`;
+    let html = `<h3 class="text-lg font-bold mb-3 border-b border-neutral-300 pb-2" style="color: var(--red); text-transform: uppercase; letter-spacing: 0.03em; font-family: 'Barlow Condensed', sans-serif;">${esc(title)}</h3>`;
     html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">`;
-    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Nome</span><p class="font-semibold mt-0.5">${p.name}</p></div>`;
-    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Email</span><p class="font-semibold mt-0.5 break-all">${p.email || '-'}</p></div>`;
-    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Telefono</span><p class="font-semibold mt-0.5">${p.phone || '-'}</p></div>`;
+    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Nome</span><p class="font-semibold mt-0.5">${esc(p.name)}</p></div>`;
+    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Email</span><p class="font-semibold mt-0.5 break-all">${esc(p.email || '-')}</p></div>`;
+    html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Telefono</span><p class="font-semibold mt-0.5">${esc(p.phone || '-')}</p></div>`;
     if (extraFields) extraFields.forEach(f => {
-      html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">${f.label}</span><p class="font-semibold mt-0.5">${f.value || '-'}</p></div>`;
+      html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">${esc(f.label)}</span><p class="font-semibold mt-0.5">${esc(f.value || '-')}</p></div>`;
     });
     html += `</div>`;
     html += `<div class="mt-4 pt-3 border-t border-neutral-300">`;
     html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mb-2">Dettaglio Iscrizione</p>`;
     p.lines.forEach(l => {
-      html += `<div class="flex justify-between text-sm py-1"><span>${l.label}</span><span class="font-semibold">${(l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount))}</span></div>`;
+      html += `<div class="flex justify-between text-sm py-1"><span>${esc(l.label)}</span><span class="font-semibold">${(l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount))}</span></div>`;
     });
     const mealsOn = Object.keys(p.meals).filter(k => p.meals[k]);
     if (mealsOn.length > 0) {
       html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Pasti Prenotati</p>`;
-      html += `<p class="text-sm">${mealsOn.map(k => MEAL_LABELS[k]).join(', ')}</p>`;
+      html += `<p class="text-sm">${esc(mealsOn.map(k => MEAL_LABELS[k]).join(', '))}</p>`;
     }
     if (p.panino) {
       html += `<div class="mt-3 p-3 text-sm" style="background: #fef3c7; border: 1px solid #fcd34d;">`;
       html += `<p class="font-semibold" style="margin: 0 0 0.25rem 0;">Pranzo al sacco Sabato</p>`;
-      html += `<p style="margin: 0;">Panino: <strong>${p.panino || '-'}</strong></p>`;
+      html += `<p style="margin: 0;">Panino: <strong>${esc(p.panino || '-')}</strong></p>`;
       html += `<p style="margin: 0;">Bibita: <strong>Acqua 50cl</strong></p>`;
       html += `<p style="margin: 0;">Frutta e Dolce: <strong>inclusi</strong></p>`;
       html += `</div>`;
@@ -594,12 +601,12 @@ function openReviewModal() {
     if (p.visit) {
       html += `<div class="mt-3 p-3 text-sm" style="background: #e0f2fe; border: 1px solid #7dd3fc;">`;
       html += `<p class="font-semibold" style="margin: 0 0 0.25rem 0;">Visita Guidata</p>`;
-      html += `<p style="margin: 0;">${p.visit}</p>`;
+      html += `<p style="margin: 0;">${esc(p.visit)}</p>`;
       html += `</div>`;
     }
     if (p.dietary) {
       html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Intolleranze / Esigenze</p>`;
-      html += `<p class="text-sm bg-amber-50 border border-amber-200 p-2">${p.dietary}</p>`;
+      html += `<p class="text-sm bg-amber-50 border border-amber-200 p-2">${esc(p.dietary)}</p>`;
     }
     html += `<div class="flex justify-between text-base font-bold mt-3 pt-3 border-t border-neutral-300" style="color: var(--red);"><span>Subtotale</span><span>${eur(p.subtotal)}</span></div>`;
     html += `</div>`;
@@ -632,9 +639,9 @@ function openReviewModal() {
     ibanDiv.className = 'bg-blue-50 border border-blue-200 p-4 text-sm';
     ibanDiv.innerHTML = `
       <p class="font-bold text-blue-900 mb-2" style="font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.05em;">Coordinate Bancarie</p>
-      <p class="text-blue-900"><strong>Intestatario:</strong> ${CONFIG.BANK_HOLDER}</p>
-      <p class="text-blue-900"><strong>IBAN:</strong> <span class="font-mono">${CONFIG.IBAN}</span></p>
-      <p class="text-blue-900"><strong>Causale:</strong> Raduno Pisa ${CONFIG.EVENT_YEAR}</p>
+      <p class="text-blue-900"><strong>Intestatario:</strong> ${esc(CONFIG.BANK_HOLDER)}</p>
+      <p class="text-blue-900"><strong>IBAN:</strong> <span class="font-mono">${esc(CONFIG.IBAN)}</span></p>
+      <p class="text-blue-900"><strong>Causale:</strong> ${esc(causaleText())}</p>
     `;
     box.appendChild(ibanDiv);
   }
