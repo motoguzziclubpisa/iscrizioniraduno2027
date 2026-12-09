@@ -233,14 +233,14 @@
         </div>
       </div>
 
-      <!-- NUOVA SEZIONE: VISITE GUIDATE -->
+      <!-- SEZIONE VISITE GUIDATE -->
       <div class="section" id="section-visits">
         <div class="section-head">
           <div class="section-num section-num-wrapper">07</div>
           <h2 class="section-title">Visite Guidate del Sabato</h2>
         </div>
         <div class="section-body">
-          <p class="text-sm text-gray-600 mb-4">Dopo il pranzo, potrai scegliere di partecipare a una delle due visite guidate (gratuite). I posti sono limitati.</p>
+          <p class="text-sm text-gray-600 mb-4">Dopo il pranzo, potrai scegliere di partecipare a una delle visite guidate (gratuite). I posti sono limitati. Clicca l'icona ⓘ accanto al nome per leggere la descrizione.</p>
           
           <div class="radio-group">
             <label class="radio-card">
@@ -252,15 +252,22 @@
             <label class="radio-card">
               <input type="radio" name="visitChoice" value="Belvedere" onchange="updateTotal()">
               <span class="radio-card-inner">
-                <span>Centro Trattamento Rifiuti (Belvedere)</span>
+                <span>Impianto Belvedere di Legoli (Peccioli) <span class="visit-info-btn" role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); openVisitInfo('Belvedere')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); event.stopPropagation(); openVisitInfo('Belvedere');}" title="Leggi la descrizione">ⓘ</span></span>
                 <span class="text-xs text-gray-500" id="visitsBelvedere">Caricamento...</span>
               </span>
             </label>
             <label class="radio-card">
               <input type="radio" name="visitChoice" value="Osservatorio" onchange="updateTotal()">
               <span class="radio-card-inner">
-                <span>Osservatorio Astrofili di Libbiano</span>
+                <span>Osservatorio Astrofili di Libbiano <span class="visit-info-btn" role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); openVisitInfo('Osservatorio')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); event.stopPropagation(); openVisitInfo('Osservatorio');}" title="Leggi la descrizione">ⓘ</span></span>
                 <span class="text-xs text-gray-500" id="visitsOsservatorio">Caricamento...</span>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="visitChoice" value="Museo Piaggio - Pontedera" onchange="updateTotal()">
+              <span class="radio-card-inner">
+                <span>Museo Piaggio - Pontedera <span class="visit-info-btn" role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); openVisitInfo('Museo')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); event.stopPropagation(); openVisitInfo('Museo');}" title="Leggi la descrizione">ⓘ</span></span>
+                <span class="text-xs text-gray-500" id="visitsMuseo">Caricamento...</span>
               </span>
             </label>
           </div>
@@ -359,6 +366,20 @@
         <div class="bg-gray-50 border border-gray-200 p-5 mt-5 text-sm space-y-2" style="border-radius: 8px;"><p class="font-bold text-gray-800" style="margin: 0 0 0.5rem 0;">Se pensi sia un errore, contatta l'organizzazione:</p><p style="margin: 0;"><a href="mailto:motoguzziclubpisa@gmail.com" style="color: var(--red); text-decoration: underline; font-weight: 600;">motoguzziclubpisa@gmail.com</a></p><p style="margin: 0;"><a href="tel:+393297259560" style="color: var(--red); text-decoration: underline; font-weight: 600;">329 725 9560</a></p></div>
       </div>
       <div style="padding: 1.5rem 2rem; border-top: 1px solid #e5e5e5; background: #fafafa; text-align: right; border-radius: 0 0 16px 16px;"><button type="button" onclick="closeErrorModal()" class="btn-secondary">Chiudi</button></div>
+    </div>
+  </div>
+
+  <!-- MODALE DESCRIZIONI VISITE -->
+  <div id="visitInfoModal" class="hidden modal-overlay">
+    <div class="modal-content" style="max-width: 40rem;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="visitInfoTitle">—</h2>
+        <p class="modal-subtitle" id="visitInfoSubtitle">—</p>
+      </div>
+      <div class="modal-body" id="visitInfoBody" style="max-height: 60vh; overflow-y: auto; line-height: 1.6;"></div>
+      <div class="modal-footer">
+        <div class="flex justify-end"><button type="button" onclick="closeVisitInfo()" class="btn-primary">Chiudi</button></div>
+      </div>
     </div>
   </div>
 
