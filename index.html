@@ -27,17 +27,20 @@
   </header>
 
   <div class="progress-container" id="progressBar">
-    <div class="progress-step active" data-target="section-1">
+    <div class="progress-step active">
       <div class="progress-badge"><span class="num">01</span> DATI</div>
     </div>
-    <div class="progress-step" data-target="section-3">
+    <div class="progress-step">
       <div class="progress-badge"><span class="num">02</span> QUOTA</div>
     </div>
-    <div class="progress-step" data-target="section-5">
+    <div class="progress-step">
       <div class="progress-badge"><span class="num">03</span> PASTI</div>
     </div>
-    <div class="progress-step" data-target="section-7">
-      <div class="progress-badge"><span class="num">04</span> RIEPILOGO</div>
+    <div class="progress-step">
+      <div class="progress-badge"><span class="num">04</span> VISITE</div>
+    </div>
+    <div class="progress-step">
+      <div class="progress-badge"><span class="num">05</span> RIEPILOGO</div>
     </div>
   </div>
 
@@ -46,7 +49,7 @@
 
       <div class="section" id="section-1">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">01</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Dati Anagrafici</h2>
         </div>
         <div class="section-body">
@@ -86,7 +89,7 @@
 
       <div id="passengerContainer" class="hidden section">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">02</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Dati Passeggero</h2>
         </div>
         <div class="section-body">
@@ -103,7 +106,7 @@
 
       <div class="section" id="section-3">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">03</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Quota Pilota</h2>
         </div>
         <div class="section-body">
@@ -140,7 +143,7 @@
 
       <div id="passengerRegContainer" class="hidden section">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">04</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Quota Passeggero</h2>
         </div>
         <div class="section-body">
@@ -177,7 +180,7 @@
 
       <div class="section" id="section-5">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">05</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Pasti Pilota</h2>
         </div>
         <div class="section-body">
@@ -206,7 +209,7 @@
 
       <div id="passengerMealsContainer" class="hidden section">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">06</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Pasti Passeggero</h2>
         </div>
         <div class="section-body">
@@ -233,10 +236,9 @@
         </div>
       </div>
 
-      <!-- SEZIONE VISITE GUIDATE -->
       <div class="section" id="section-visits">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">07</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Visite Guidate del Sabato</h2>
         </div>
         <div class="section-body">
@@ -282,15 +284,15 @@
         </div>
       </div>
 
-      <div class="total-card">
+      <div class="total-card" id="section-riepilogo">
         <p class="total-label">Riepilogo finale</p>
         <span id="totalDisplay" class="total-amount">25,00 €</span>
         <ul id="summaryList" class="total-summary"></ul>
       </div>
 
-      <div class="section" id="section-7">
+      <div class="section" id="section-privacy">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">08</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Privacy & Consenso</h2>
         </div>
         <div class="section-body">
@@ -308,7 +310,7 @@
 
       <div class="section">
         <div class="section-head">
-          <div class="section-num section-num-wrapper">09</div>
+          <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Metodo di Pagamento</h2>
         </div>
         <div class="section-body">
@@ -372,7 +374,6 @@
     </div>
   </div>
 
-  <!-- MODALE DESCRIZIONI VISITE -->
   <div id="visitInfoModal" class="hidden modal-overlay">
     <div class="modal-content" style="max-width: 40rem;">
       <div class="modal-header">
@@ -396,16 +397,18 @@
     <p style="margin: 0.5rem 0 0 0; font-size: 0.8125rem; letter-spacing: 0.1em; text-transform: uppercase;">2° Raduno Aquile Alfee · 2-4 Aprile 2027</p>
   </footer>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       const sections = [
         { id: 'section-1', index: 0 },
         { id: 'section-3', index: 1 },
         { id: 'section-5', index: 2 },
-        { id: 'section-7', index: 3 }
+        { id: 'section-visits', index: 3 },
+        { id: 'section-riepilogo', index: 4 }
       ];
       const steps = document.querySelectorAll('.progress-step');
+      const ultimo = sections.length - 1;
 
       window.addEventListener('scroll', function() {
         let currentIndex = 0;
@@ -413,21 +416,17 @@
 
         sections.forEach(sec => {
           const el = document.getElementById(sec.id);
-          if (el && scrollPos >= el.offsetTop) {
+          if (el && el.offsetParent !== null && scrollPos >= el.offsetTop) {
             currentIndex = sec.index;
           }
         });
 
         if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50) {
-          currentIndex = 3;
+          currentIndex = ultimo;
         }
 
         steps.forEach((step, idx) => {
-          if (idx === currentIndex) {
-            step.classList.add('active');
-          } else {
-            step.classList.remove('active');
-          }
+          step.classList.toggle('active', idx === currentIndex);
         });
       });
     });
