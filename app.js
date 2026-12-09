@@ -10,17 +10,13 @@ const CONFIG = {
   PRICES_FILE: 'prezzi.txt'
 };
 
-// Valori di fallback (usati SOLO se i file di testo non sono raggiungibili)
 let SHIRT_DEADLINE = new Date(2027, 2, 4, 23, 59, 59);
 let PRICES = { base: 25, withShirt: 35, mgwcDiscount: 5, meals: { fri: 20, satPack: 15, satGala: 40, sun: 22 } };
 
 let CLUBS = [];
 let PANINI = [];
 
-function isShirtOrderAllowed() {
-  return new Date() <= SHIRT_DEADLINE;
-}
-
+function isShirtOrderAllowed() { return new Date() <= SHIRT_DEADLINE; }
 function formatDeadlineDate(date) {
   var mesi = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
   return date.getDate() + ' ' + mesi[date.getMonth()] + ' ' + date.getFullYear();
@@ -40,18 +36,18 @@ async function loadShirtDeadline() {
       dataStr = l;
       break;
     }
-    if (!dataStr) throw new Error('Nessuna data nel file');
-    var parts = dataStr.split('-');
-    if (parts.length !== 3) throw new Error('Formato non valido (atteso AAAA-MM-GG)');
-    var anno = parseInt(parts[0], 10);
-    var mese = parseInt(parts[1], 10) - 1;
-    var giorno = parseInt(parts[2], 10);
-    if (isNaN(anno) || isNaN(mese) || isNaN(giorno)) throw new Error('Data non valida');
-    SHIRT_DEADLINE = new Date(anno, mese, giorno, 23, 59, 59);
-    console.log('Data limite magliette caricata da deadline.txt:', formatDeadlineDate(SHIRT_DEADLINE));
-  } catch (e) {
-    console.warn('deadline.txt non caricato, uso data di fallback (' + formatDeadlineDate(SHIRT_DEADLINE) + '):', e);
-  }
+    if (dataStr) {
+      var parts = dataStr.split('-');
+      if (parts.length === 3) {
+        var anno = parseInt(parts[0], 10);
+        var mese = parseInt(parts[1], 10) - 1;
+        var giorno = parseInt(parts[2], 10);
+        if (!isNaN(anno) && !isNaN(mese) && !isNaN(giorno)) {
+          SHIRT_DEADLINE = new Date(anno, mese, giorno, 23, 59, 59);
+        }
+      }
+    }
+  } catch (e) { console.warn('deadline.txt non caricato, uso fallback:', e); }
 }
 
 async function loadPrices() {
@@ -60,7 +56,6 @@ async function loadPrices() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
     const lines = text.split(/\r?\n/);
-    
     lines.forEach(line => {
       line = line.trim();
       if (!line || line.startsWith('#')) return;
@@ -80,10 +75,7 @@ async function loadPrices() {
       }
     });
     updateUIWithPrices();
-    console.log('Prezzi caricati da prezzi.txt:', PRICES);
-  } catch (e) {
-    console.warn('prezzi.txt non caricato, uso prezzi di fallback', e);
-  }
+  } catch (e) { console.warn('prezzi.txt non caricato:', e); }
 }
 
 function updateUIWithPrices() {
@@ -95,7 +87,6 @@ function updateUIWithPrices() {
   setTxt('uiPriceMealSatPack', eur(PRICES.meals.satPack));
   setTxt('uiPriceMealSatGala', eur(PRICES.meals.satGala));
   setTxt('uiPriceMealSun', eur(PRICES.meals.sun));
-  
   setTxt('passUiPriceBase', eur(PRICES.base));
   setTxt('passUiPriceWithShirt', eur(PRICES.withShirt));
   setTxt('passUiPriceMgwcDiscount', '-' + eur(PRICES.mgwcDiscount));
@@ -112,8 +103,10 @@ async function loadVisits() {
     if (json.ok) {
       const elBel = document.getElementById('visitsBelvedere');
       const elOss = document.getElementById('visitsOsservatorio');
+      const elMus = document.getElementById('visitsMuseo');
       if (elBel) elBel.textContent = json.belvedere.available + ' posti rimasti';
       if (elOss) elOss.textContent = json.osservatorio.available + ' posti rimasti';
+      if (elMus && json.museo) elMus.textContent = json.museo.available + ' posti rimasti';
     }
   } catch(e) { console.warn('Impossibile caricare i posti delle visite'); }
 }
@@ -168,7 +161,6 @@ let reviewOrder = null;
 const $ = (id) => document.getElementById(id);
 const titleCase = (t) => t.trim().toLowerCase().replace(/(^|[\s'\-])([a-zà-ÿ])/g, (m, sep, ch) => sep + ch.toUpperCase());
 const eur = (n) => n.toFixed(2).replace('.', ',') + ' €';
-// SICUREZZA: escape HTML per prevenire XSS nei campi che finiscono in innerHTML
 const esc = (v) => String(v == null ? '' : v)
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
@@ -176,15 +168,51 @@ const esc = (v) => String(v == null ? '' : v)
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;');
 
-function showLoading() {
-  $('loadingOverlay').classList.remove('hidden');
+// =====================
+// DESCRIZIONI VISITE GUIDATE (modale)
+// =====================
+const VISIT_INFO = {
+  'Belvedere': {
+    title: 'Impianto Belvedere di Legoli (Peccioli)',
+    subtitle: 'Alla scoperta del "Triangolo Verde" di Legoli: dove l\'ingegneria ambientale incontra l\'arte contemporanea',
+    html: '<p>Dimenticate la solita idea di un impianto di smaltimento: l\'Impianto Belvedere di Legoli è un caso unico in Italia e in Europa, il vero cuore pulsante che ha permesso a Peccioli di diventare "Borgo dei Borghi" e modello internazionale di sostenibilità.</p>' +
+          '<p>Accompagnati dai tecnici di Belvedere SpA, entreremo in un luogo sorprendente dove colline verdi perfettamente rigenerate, produzione di energia pulita e tecnologie d\'avanguardia convivono con monumentali installazioni d\'arte contemporanea a cielo aperto — tra cui due dei cinque celebri Giganti (Presenze) che affiorano dal terreno proprio all\'interno dell\'impianto (gli altri tre sono dislocati sul territorio tra la frazione di Fabbrica e Peccioli capoluogo, lungo la SP "La Fila" e presso l\'Anfiteatro Fonte Mazzola).</p>' +
+          '<p>Una visita rapida e affascinante (circa 30 minuti) per scoprire dal vivo come un\'eccellenza ingegneristica toscana sia riuscita a trasformare i rifiuti in cultura, bellezza e futuro.</p>'
+  },
+  'Osservatorio': {
+    title: 'Osservatorio Astrofili di Libbiano',
+    subtitle: 'Una delle eccellenze scientifiche e divulgative del territorio',
+    html: '<p>Il Centro Astronomico di Libbiano, inaugurato nel 2006 e gestito dall\'Associazione Astrofili Alta Valdera (AAAV), è una delle eccellenze scientifiche e divulgative del territorio.</p>' +
+          '<p>La struttura comprende un Edificio Didattico — con sala conferenze, mostra fotografica permanente e planetario (attualmente in fase di sostituzione) — e l\'Osservatorio Astronomico "Galileo Galilei", inaugurato nel 1997 con un memorabile intervento di Margherita Hack. All\'interno dell\'Osservatorio operano due telescopi principali: un riflettore Ritchey-Chrétien da 500 mm e un rifrattore apocromatico da 180 mm, utilizzati dai soci per attività fotografiche, didattiche e di ricerca (esopianeti, asteroidi, spettroscopia).</p>' +
+          '<p>In caso di maltempo, le serate si svolgono nell\'edificio didattico con proiezioni e presentazione delle costellazioni.</p>'
+  },
+  'Museo': {
+    title: 'Museo Piaggio - Pontedera',
+    subtitle: 'Il più grande museo italiano dedicato alle due ruote',
+    html: '<p>Il Museo Piaggio, inaugurato nel 2000 a Pontedera negli storici locali dell\'ex officina attrezzeria, è il più grande e completo museo italiano dedicato alle due ruote.</p>' +
+          '<p>Completamente rinnovato nel 2018, occupa 5.000 m² con oltre 350 pezzi esposti, tra cui la celebre collezione Vespa, i prodotti Ape e Porter e la straordinaria raccolta dei marchi sportivi del Gruppo (Aprilia, Gilera e Moto Guzzi), che insieme vantano 104 Titoli Mondiali.</p>' +
+          '<p>Il museo ripercorre oltre un secolo di storia industriale italiana — dalle navi agli aerei, dai treni agli scooter — e ospita mostre temporanee che hanno visto protagonisti artisti come Dalì, Picasso e Burri. Nel 2003 è stato premiato come Miglior Museo d\'Impresa in Italia.</p>' +
+          '<p><strong>Info visita guidata:</strong> il contributo è di 5 €/persona e si paga direttamente al Museo il giorno della visita. La Fondazione Piaggio è una Onlus senza scopo di lucro.</p>'
+  }
+};
+
+function openVisitInfo(key) {
+  const info = VISIT_INFO[key];
+  if (!info) return;
+  $('visitInfoTitle').textContent = info.title;
+  $('visitInfoSubtitle').textContent = info.subtitle;
+  $('visitInfoBody').innerHTML = info.html;
+  $('visitInfoModal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
 }
 
-function hideLoading() {
-  $('loadingOverlay').classList.add('hidden');
+function closeVisitInfo() {
+  $('visitInfoModal').classList.add('hidden');
   document.body.style.overflow = '';
 }
+
+function showLoading() { $('loadingOverlay').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function hideLoading() { $('loadingOverlay').classList.add('hidden'); document.body.style.overflow = ''; }
 
 function populateClubSelect(filter = '') {
   const selectClub = $('pilotClub');
@@ -208,13 +236,8 @@ function populateClubSelect(filter = '') {
       selectClub.appendChild(opt);
     });
   }
-  const optNone = document.createElement('option');
-  optNone.value = 'NESSUN CLUB'; optNone.textContent = 'NESSUN CLUB';
-  selectClub.appendChild(optNone);
-  const optAltro = document.createElement('option');
-  optAltro.value = 'ALTRO'; optAltro.textContent = 'ALTRO (specifica)';
-  selectClub.appendChild(optAltro);
-
+  const optNone = document.createElement('option'); optNone.value = 'NESSUN CLUB'; optNone.textContent = 'NESSUN CLUB'; selectClub.appendChild(optNone);
+  const optAltro = document.createElement('option'); optAltro.value = 'ALTRO'; optAltro.textContent = 'ALTRO (specifica)'; selectClub.appendChild(optAltro);
   if (currentValue) {
     const stillThere = Array.prototype.some.call(selectClub.options, function (o) { return o.value === currentValue; });
     if (stillThere) selectClub.value = currentValue;
@@ -222,63 +245,31 @@ function populateClubSelect(filter = '') {
 }
 
 function populateListSelect(selectId, list) {
-  const sel = $(selectId);
-  while (sel.options.length > 1) sel.remove(1);
-  list.forEach(function (item) {
-    const opt = document.createElement('option');
-    opt.value = item; opt.textContent = item;
-    sel.appendChild(opt);
-  });
+  const sel = $(selectId); while (sel.options.length > 1) sel.remove(1);
+  list.forEach(function (item) { const opt = document.createElement('option'); opt.value = item; opt.textContent = item; sel.appendChild(opt); });
 }
 
 function initMotoModels() {
   const selectMoto = $('pilotMoto');
   for (const [groupName, models] of Object.entries(MOTOMODELS)) {
-    const optgroup = document.createElement('optgroup');
-    optgroup.label = groupName;
-    models.forEach(model => {
-      const opt = document.createElement('option');
-      opt.value = model; opt.textContent = model;
-      optgroup.appendChild(opt);
-    });
+    const optgroup = document.createElement('optgroup'); optgroup.label = groupName;
+    models.forEach(model => { const opt = document.createElement('option'); opt.value = model; opt.textContent = model; optgroup.appendChild(opt); });
     selectMoto.appendChild(optgroup);
   }
-  const optMotoAltro = document.createElement('option');
-  optMotoAltro.value = 'ALTRO'; optMotoAltro.textContent = 'ALTRO (specifica)';
-  selectMoto.appendChild(optMotoAltro);
+  const optMotoAltro = document.createElement('option'); optMotoAltro.value = 'ALTRO'; optMotoAltro.textContent = 'ALTRO (specifica)'; selectMoto.appendChild(optMotoAltro);
 }
 
 $('pilotClubSearch').addEventListener('input', function () { populateClubSelect(this.value); });
-
 $('pilotClub').addEventListener('change', function () {
   const altroInput = $('pilotClubAltro');
-  if (this.value === 'ALTRO') {
-    altroInput.classList.remove('hidden');
-    altroInput.required = true;
-    altroInput.focus();
-  } else {
-    altroInput.classList.add('hidden');
-    altroInput.required = false;
-    altroInput.value = '';
-  }
-  const searchInput = $('pilotClubSearch');
-  if (searchInput && searchInput.value) {
-    searchInput.value = '';
-    populateClubSelect('');
-  }
+  if (this.value === 'ALTRO') { altroInput.classList.remove('hidden'); altroInput.required = true; altroInput.focus(); }
+  else { altroInput.classList.add('hidden'); altroInput.required = false; altroInput.value = ''; }
+  const searchInput = $('pilotClubSearch'); if (searchInput && searchInput.value) { searchInput.value = ''; populateClubSelect(''); }
 });
-
 $('pilotMoto').addEventListener('change', function() {
   const altroInput = $('pilotMotoAltro');
-  if (this.value === 'ALTRO') {
-    altroInput.classList.remove('hidden');
-    altroInput.required = true;
-    altroInput.focus();
-  } else {
-    altroInput.classList.add('hidden');
-    altroInput.required = false;
-    altroInput.value = '';
-  }
+  if (this.value === 'ALTRO') { altroInput.classList.remove('hidden'); altroInput.required = true; altroInput.focus(); }
+  else { altroInput.classList.add('hidden'); altroInput.required = false; altroInput.value = ''; }
 });
 
 function buildPerson(prefix, p) {
@@ -291,8 +282,7 @@ function buildPerson(prefix, p) {
 
   let cardValue = null;
   if (isMember) {
-    const suffix = $(p.card).value.trim();
-    cardValue = '2027' + suffix;
+    const suffix = $(p.card).value.trim(); cardValue = '2027' + suffix;
     lines.push({ label: 'Sconto socio MGWC (tessera ' + (cardValue || '—') + ')', amount: -PRICES.mgwcDiscount });
     total -= PRICES.mgwcDiscount;
   }
@@ -307,18 +297,13 @@ function buildPerson(prefix, p) {
     if (on) { total += PRICES.meals[k]; lines.push({ label: MEAL_LABELS[k], amount: PRICES.meals[k] }); }
   });
 
-  const surname = titleCase($(p.surname).value);
-  const firstName = titleCase($(p.first).value);
+  const surname = titleCase($(p.surname).value); const firstName = titleCase($(p.first).value);
   return {
     surname: surname, firstName: firstName, name: (firstName + ' ' + surname).trim(),
     email: $(p.email).value.trim(), phone: $(p.phone).value.trim(),
     shirtSize: withShirt ? $(p.shirt).value : null,
-    mgwcMember: isMember, mgwcCard: cardValue,
-    meals: meals, lines: lines, subtotal: total,
-    dietary: $(p.dietary).value.trim(),
-    panino: panino,
-    bibita: bibita,
-    frutta: satPackOn ? 'Sì' : ''
+    mgwcMember: isMember, mgwcCard: cardValue, meals: meals, lines: lines, subtotal: total,
+    dietary: $(p.dietary).value.trim(), panino: panino, bibita: bibita, frutta: satPackOn ? 'Sì' : ''
   };
 }
 
@@ -328,25 +313,18 @@ const PASS_IDS = { regName: 'passRegType', shirt: 'passShirtSize', member: 'pass
 function getOrder() {
   const pilot = buildPerson('', PILOT_IDS);
   pilot.city = $('pilotCity').value.trim();
-  let clubValue = $('pilotClub').value;
-  if (clubValue === 'ALTRO') clubValue = $('pilotClubAltro').value.trim();
-  pilot.club = clubValue;
-  let motoValue = $('pilotMoto').value;
-  if (motoValue === 'ALTRO') motoValue = $('pilotMotoAltro').value.trim();
-  pilot.moto = motoValue;
+  let clubValue = $('pilotClub').value; if (clubValue === 'ALTRO') clubValue = $('pilotClubAltro').value.trim(); pilot.club = clubValue;
+  let motoValue = $('pilotMoto').value; if (motoValue === 'ALTRO') motoValue = $('pilotMotoAltro').value.trim(); pilot.moto = motoValue;
 
-  // Logica Visita
   const visitChoice = document.querySelector('input[name="visitChoice"]:checked').value;
   pilot.visit = visitChoice;
 
   const hasPassenger = $('hasPassenger').checked;
   const passenger = hasPassenger ? buildPerson('pass', PASS_IDS) : null;
-  
   if (passenger) {
     const passVisitCheck = $('passVisitCheck').checked;
     passenger.visit = (passVisitCheck && visitChoice !== '') ? visitChoice : '';
   }
-
   const total = Math.max(pilot.subtotal + (passenger ? passenger.subtotal : 0), 0);
   return { pilot: pilot, passenger: passenger, total: total, currency: 'EUR', year: CONFIG.EVENT_YEAR };
 }
@@ -355,13 +333,10 @@ function setRequired(id, on) { const el = $(id); if (on) el.setAttribute('requir
 function toggle(id, show) { $(id).classList.toggle('hidden', !show); }
 
 function renumberSections() {
-  var sections = document.querySelectorAll('.section');
-  var n = 0;
+  var sections = document.querySelectorAll('.section'); var n = 0;
   sections.forEach(function (section) {
-    if (section.classList.contains('hidden')) return;
-    n++;
-    var numEl = section.querySelector('.section-num');
-    if (numEl) numEl.textContent = (n < 10 ? '0' : '') + n;
+    if (section.classList.contains('hidden')) return; n++;
+    var numEl = section.querySelector('.section-num'); if (numEl) numEl.textContent = (n < 10 ? '0' : '') + n;
   });
 }
 
@@ -377,36 +352,28 @@ function updateTotal() {
   const pilotShirt = document.querySelector('input[name="regType"]:checked').value === 'withShirt';
   toggle('shirtSizeContainer', pilotShirt);
   const pilotMember = $('mgwcMember').checked;
-  toggle('mgwcCardContainer', pilotMember);
-  setRequired('mgwcCardNumber', pilotMember);
+  toggle('mgwcCardContainer', pilotMember); setRequired('mgwcCardNumber', pilotMember);
   if (!pilotMember) $('mgwcCardNumber').value = '';
 
   const pilotSatPack = $('mealSatPack').checked;
-  toggle('pilotSatPackDetails', pilotSatPack);
-  setRequired('pilotPanino', pilotSatPack);
+  toggle('pilotSatPackDetails', pilotSatPack); setRequired('pilotPanino', pilotSatPack);
   if (!pilotSatPack) { $('pilotPanino').value = ''; }
 
   const hasPassenger = $('hasPassenger').checked;
-  toggle('passengerContainer', hasPassenger);
-  toggle('passengerRegContainer', hasPassenger);
-  toggle('passengerMealsContainer', hasPassenger);
-  setRequired('passSurname', hasPassenger);
-  setRequired('passFirstName', hasPassenger);
+  toggle('passengerContainer', hasPassenger); toggle('passengerRegContainer', hasPassenger); toggle('passengerMealsContainer', hasPassenger);
+  setRequired('passSurname', hasPassenger); setRequired('passFirstName', hasPassenger);
 
   const passShirt = hasPassenger && document.querySelector('input[name="passRegType"]:checked').value === 'withShirt';
   toggle('passShirtSizeContainer', passShirt);
 
   const passMember = hasPassenger && $('passMgwcMember').checked;
-  toggle('passMgwcCardContainer', passMember);
-  setRequired('passMgwcCardNumber', passMember);
+  toggle('passMgwcCardContainer', passMember); setRequired('passMgwcCardNumber', passMember);
   if (!passMember) $('passMgwcCardNumber').value = '';
 
   const passSatPack = hasPassenger && $('passMealSatPack').checked;
-  toggle('passSatPackDetails', passSatPack);
-  setRequired('passPanino', passSatPack);
+  toggle('passSatPackDetails', passSatPack); setRequired('passPanino', passSatPack);
   if (!passSatPack) { $('passPanino').value = ''; }
 
-  // Gestione visibilità visita passeggero
   const visitChoice = document.querySelector('input[name="visitChoice"]:checked').value;
   const showPassVisit = hasPassenger && visitChoice !== '';
   toggle('passVisitContainer', showPassVisit);
@@ -416,25 +383,19 @@ function updateTotal() {
   currentTotal = order.total;
   $('totalDisplay').innerText = eur(order.total);
 
-  const list = $('summaryList');
-  list.innerHTML = '';
+  const list = $('summaryList'); list.innerHTML = '';
   const addGroup = (title, person) => {
-    const head = document.createElement('li');
-    head.className = 'summary-group-title';
-    head.textContent = title;
-    list.appendChild(head);
+    const head = document.createElement('li'); head.className = 'summary-group-title'; head.textContent = title; list.appendChild(head);
     person.lines.forEach((l) => {
       const li = document.createElement('li');
       const a = document.createElement('span'); a.textContent = l.label;
       const b = document.createElement('span'); b.textContent = (l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount));
-      li.appendChild(a); li.appendChild(b);
-      list.appendChild(li);
+      li.appendChild(a); li.appendChild(b); list.appendChild(li);
     });
   };
   addGroup('Pilota', order.pilot);
   if (order.passenger) addGroup('Passeggero', order.passenger);
-  updateCausale();
-  renumberSections();
+  updateCausale(); renumberSections();
 }
 
 function causaleText() { return 'Raduno Pisa ' + CONFIG.EVENT_YEAR; }
@@ -444,21 +405,14 @@ function setPaymentMethod(method) {
   paymentMethod = method;
   $('btnPaypal').classList.toggle('is-active', method === 'paypal');
   $('btnBank').classList.toggle('is-active', method === 'bank');
-  toggle('paypalContainer', method === 'paypal');
-  toggle('bankContainer', method === 'bank');
+  toggle('paypalContainer', method === 'paypal'); toggle('bankContainer', method === 'bank');
 }
 
 function copyIban() {
   const text = $('ibanValue').innerText;
   const done = () => { $('copyBtnText').innerText = 'Copiato'; setTimeout(() => { $('copyBtnText').innerText = 'Copia IBAN'; }, 2000); };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
-  } else { fallbackCopy(); }
-  function fallbackCopy() {
-    const ta = document.createElement('textarea'); ta.value = text;
-    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
-    document.body.removeChild(ta); done();
-  }
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done).catch(fallbackCopy); } else { fallbackCopy(); }
+  function fallbackCopy() { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); }
 }
 
 function validateForm() {
@@ -468,30 +422,20 @@ function validateForm() {
   if (!isShirtOrderAllowed()) {
     const pilotRadio = document.querySelector('input[name="regType"]:checked');
     const passRadio = document.querySelector('input[name="passRegType"]:checked');
-    if ((pilotRadio && pilotRadio.value === 'withShirt') ||
-        ($('hasPassenger').checked && passRadio && passRadio.value === 'withShirt')) {
+    if ((pilotRadio && pilotRadio.value === 'withShirt') || ($('hasPassenger').checked && passRadio && passRadio.value === 'withShirt')) {
       alert('Il termine per ordinare la maglietta (' + formatDeadlineDate(SHIRT_DEADLINE) + ') è scaduto. Seleziona "Base — Senza maglietta".');
       return false;
     }
   }
-
   const clubSelect = $('pilotClub');
   if (!clubSelect.value) { alert('Seleziona il tuo Club di Appartenenza.'); clubSelect.focus(); return false; }
   if (clubSelect.value === 'ALTRO' && !$('pilotClubAltro').value.trim()) { alert('Inserisci il nome del tuo club.'); $('pilotClubAltro').focus(); return false; }
-
   const motoSelect = $('pilotMoto');
   if (!motoSelect.value) { alert('Seleziona il tuo modello di Moto Guzzi.'); motoSelect.focus(); return false; }
   if (motoSelect.value === 'ALTRO' && !$('pilotMotoAltro').value.trim()) { alert('Inserisci il modello della tua moto.'); $('pilotMotoAltro').focus(); return false; }
-
-  if ($('mgwcMember').checked) {
-    const cardNum = $('mgwcCardNumber').value.trim();
-    if (cardNum.length !== 4 || isNaN(cardNum)) { alert('Inserisci le 4 cifre finali della tessera MGWC.'); $('mgwcCardNumber').focus(); return false; }
-  }
+  if ($('mgwcMember').checked) { const cardNum = $('mgwcCardNumber').value.trim(); if (cardNum.length !== 4 || isNaN(cardNum)) { alert('Inserisci le 4 cifre finali della tessera MGWC.'); $('mgwcCardNumber').focus(); return false; } }
   if ($('hasPassenger').checked) {
-    if ($('passMgwcMember').checked) {
-      const passCardNum = $('passMgwcCardNumber').value.trim();
-      if (passCardNum.length !== 4 || isNaN(passCardNum)) { alert('Inserisci le 4 cifre finali della tessera MGWC del passeggero.'); $('passMgwcCardNumber').focus(); return false; }
-    }
+    if ($('passMgwcMember').checked) { const passCardNum = $('passMgwcCardNumber').value.trim(); if (passCardNum.length !== 4 || isNaN(passCardNum)) { alert('Inserisci le 4 cifre finali della tessera MGWC del passeggero.'); $('passMgwcCardNumber').focus(); return false; } }
     const missing = !$('passSurname').value.trim() ? 'passSurname' : (!$('passFirstName').value.trim() ? 'passFirstName' : null);
     if (missing) { $(missing).focus(); return false; }
   }
@@ -504,28 +448,18 @@ async function sendRegistration(order, payment) {
   const payload = { submittedAt: new Date().toISOString(), event: 'Raduno Aquile Alfee ' + CONFIG.EVENT_YEAR, order: order, payment: payment };
   if (CONFIG.SUBMIT_ENDPOINT) {
     try {
-      const res = await fetch(CONFIG.SUBMIT_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8', 'Accept': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      const res = await fetch(CONFIG.SUBMIT_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8', 'Accept': 'application/json' }, body: JSON.stringify(payload) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      let responseData = {};
-      try { responseData = await res.json(); } catch (e) { responseData = { ok: true }; }
-      if (responseData.ok === false) {
-        return { ok: false, mode: 'endpoint', error: responseData.error || 'UNKNOWN', message: responseData.message || 'Errore sconosciuto. Contatta l\'organizzazione.' };
-      }
+      let responseData = {}; try { responseData = await res.json(); } catch (e) { responseData = { ok: true }; }
+      if (responseData.ok === false) { return { ok: false, mode: 'endpoint', error: responseData.error || 'UNKNOWN', message: responseData.message || 'Errore sconosciuto. Contatta l\'organizzazione.' }; }
       return { ok: true, mode: 'endpoint' };
-    } catch (e) {
-      return { ok: false, mode: 'endpoint', error: 'NETWORK', message: 'Errore di connessione. Controlla la rete e riprova.' };
-    }
+    } catch (e) { return { ok: false, mode: 'endpoint', error: 'NETWORK', message: 'Errore di connessione. Controlla la rete e riprova.' }; }
   }
   return { ok: true, mode: 'none' };
 }
 
 function showSuccess(order, payment, sendResult) {
-  $('rallyForm').classList.add('hidden');
-  $('successBox').classList.remove('hidden');
+  $('rallyForm').classList.add('hidden'); $('successBox').classList.remove('hidden');
   const box = $('successDetails'); box.innerHTML = '';
   const add = (text, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; box.appendChild(d); };
   const addPerson = (title, p) => {
@@ -541,36 +475,25 @@ function showSuccess(order, payment, sendResult) {
   if (order.passenger) addPerson('Passeggero', order.passenger);
   add('Totale: ' + eur(order.total), 'font-bold text-lg pt-3');
   add('Metodo scelto: ' + payment.method, 'pt-1');
-  if (payment.method === 'Bonifico bancario') {
-    add('IBAN: ' + CONFIG.IBAN, 'mt-2');
-    add('Causale: ' + causaleText());
-  } else if (payment.method === 'PayPal') {
-    const a = document.createElement('a');
-    a.href = payment.url; a.target = '_blank'; a.rel = 'noopener';
+  if (payment.method === 'Bonifico bancario') { add('IBAN: ' + CONFIG.IBAN, 'mt-2'); add('Causale: ' + causaleText()); }
+  else if (payment.method === 'PayPal') {
+    const a = document.createElement('a'); a.href = payment.url; a.target = '_blank'; a.rel = 'noopener';
     a.className = 'inline-block mt-3 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold px-4 py-2 rounded';
-    a.textContent = 'Apri PayPal e completa il pagamento';
-    box.appendChild(a);
+    a.textContent = 'Apri PayPal e completa il pagamento'; box.appendChild(a);
   }
   const note = $('successNote');
-  if (!sendResult.ok) {
-    note.textContent = 'Attenzione: non siamo riusciti a trasmettere i dati. Salva questo riepilogo e contattaci.';
-    note.classList.remove('hidden');
-  }
+  if (!sendResult.ok) { note.textContent = 'Attenzione: non siamo riusciti a trasmettere i dati. Salva questo riepilogo e contattaci.'; note.classList.remove('hidden'); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function openReviewModal() {
-  $('bankError').classList.add('hidden');
-  $('paypalError').classList.add('hidden');
+  $('bankError').classList.add('hidden'); $('paypalError').classList.add('hidden');
   if (!validateForm()) return;
-  const order = getOrder();
-  reviewOrder = order;
-  const box = $('reviewContent');
-  box.innerHTML = '';
+  const order = getOrder(); reviewOrder = order;
+  const box = $('reviewContent'); box.innerHTML = '';
 
   const renderPerson = (title, p, extraFields) => {
-    const div = document.createElement('div');
-    div.className = 'bg-gray-50 p-4 border border-neutral-200';
+    const div = document.createElement('div'); div.className = 'bg-gray-50 p-4 border border-neutral-200';
     let html = `<h3 class="text-lg font-bold mb-3 border-b border-neutral-300 pb-2" style="color: var(--red); text-transform: uppercase; letter-spacing: 0.03em; font-family: 'Barlow Condensed', sans-serif;">${esc(title)}</h3>`;
     html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">`;
     html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">Nome</span><p class="font-semibold mt-0.5">${esc(p.name)}</p></div>`;
@@ -579,98 +502,44 @@ function openReviewModal() {
     if (extraFields) extraFields.forEach(f => {
       html += `<div><span class="text-xs uppercase tracking-wide text-neutral-500 font-semibold">${esc(f.label)}</span><p class="font-semibold mt-0.5">${esc(f.value || '-')}</p></div>`;
     });
-    html += `</div>`;
-    html += `<div class="mt-4 pt-3 border-t border-neutral-300">`;
+    html += `</div><div class="mt-4 pt-3 border-t border-neutral-300">`;
     html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mb-2">Dettaglio Iscrizione</p>`;
-    p.lines.forEach(l => {
-      html += `<div class="flex justify-between text-sm py-1"><span>${esc(l.label)}</span><span class="font-semibold">${(l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount))}</span></div>`;
-    });
+    p.lines.forEach(l => { html += `<div class="flex justify-between text-sm py-1"><span>${esc(l.label)}</span><span class="font-semibold">${(l.amount < 0 ? '-' : '') + eur(Math.abs(l.amount))}</span></div>`; });
     const mealsOn = Object.keys(p.meals).filter(k => p.meals[k]);
-    if (mealsOn.length > 0) {
-      html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Pasti Prenotati</p>`;
-      html += `<p class="text-sm">${esc(mealsOn.map(k => MEAL_LABELS[k]).join(', '))}</p>`;
-    }
-    if (p.panino) {
-      html += `<div class="mt-3 p-3 text-sm" style="background: #fef3c7; border: 1px solid #fcd34d;">`;
-      html += `<p class="font-semibold" style="margin: 0 0 0.25rem 0;">Pranzo al sacco Sabato</p>`;
-      html += `<p style="margin: 0;">Panino: <strong>${esc(p.panino || '-')}</strong></p>`;
-      html += `<p style="margin: 0;">Bibita: <strong>Acqua 50cl</strong></p>`;
-      html += `<p style="margin: 0;">Frutta e Dolce: <strong>inclusi</strong></p>`;
-      html += `</div>`;
-    }
-    if (p.visit) {
-      html += `<div class="mt-3 p-3 text-sm" style="background: #e0f2fe; border: 1px solid #7dd3fc;">`;
-      html += `<p class="font-semibold" style="margin: 0 0 0.25rem 0;">Visita Guidata</p>`;
-      html += `<p style="margin: 0;">${esc(p.visit)}</p>`;
-      html += `</div>`;
-    }
-    if (p.dietary) {
-      html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Intolleranze / Esigenze</p>`;
-      html += `<p class="text-sm bg-amber-50 border border-amber-200 p-2">${esc(p.dietary)}</p>`;
-    }
-    html += `<div class="flex justify-between text-base font-bold mt-3 pt-3 border-t border-neutral-300" style="color: var(--red);"><span>Subtotale</span><span>${eur(p.subtotal)}</span></div>`;
-    html += `</div>`;
-    div.innerHTML = html;
-    box.appendChild(div);
+    if (mealsOn.length > 0) { html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Pasti Prenotati</p><p class="text-sm">${esc(mealsOn.map(k => MEAL_LABELS[k]).join(', '))}</p>`; }
+    if (p.panino) { html += `<div class="mt-3 p-3 text-sm" style="background:#fef3c7;border:1px solid #fcd34d;"><p class="font-semibold" style="margin:0 0 0.25rem 0;">Pranzo al sacco Sabato</p><p style="margin:0;">Panino: <strong>${esc(p.panino || '-')}</strong></p><p style="margin:0;">Bibita: <strong>Acqua 50cl</strong></p><p style="margin:0;">Frutta e Dolce: <strong>inclusi</strong></p></div>`; }
+    if (p.visit) { html += `<div class="mt-3 p-3 text-sm" style="background:#e0f2fe;border:1px solid #7dd3fc;"><p class="font-semibold" style="margin:0 0 0.25rem 0;">Visita Guidata</p><p style="margin:0;">${esc(p.visit)}</p></div>`; }
+    if (p.dietary) { html += `<p class="text-xs uppercase tracking-wide text-neutral-500 font-semibold mt-3 mb-1">Intolleranze / Esigenze</p><p class="text-sm bg-amber-50 border border-amber-200 p-2">${esc(p.dietary)}</p>`; }
+    html += `<div class="flex justify-between text-base font-bold mt-3 pt-3 border-t border-neutral-300" style="color:var(--red);"><span>Subtotale</span><span>${eur(p.subtotal)}</span></div></div>`;
+    div.innerHTML = html; box.appendChild(div);
   };
 
-  renderPerson('Pilota', order.pilot, [
-    { label: 'Città', value: order.pilot.city },
-    { label: 'Club', value: order.pilot.club },
-    { label: 'Moto', value: order.pilot.moto }
-  ]);
+  renderPerson('Pilota', order.pilot, [{ label: 'Città', value: order.pilot.city }, { label: 'Club', value: order.pilot.club }, { label: 'Moto', value: order.pilot.moto }]);
   if (order.passenger) renderPerson('Passeggero', order.passenger, null);
 
   const totalDiv = document.createElement('div');
-  totalDiv.style.background = '#0a0a0a';
-  totalDiv.style.borderLeft = '4px solid var(--red)';
-  totalDiv.style.padding = '1.5rem';
-  totalDiv.style.textAlign = 'center';
+  totalDiv.style.background = '#0a0a0a'; totalDiv.style.borderLeft = '4px solid var(--red)'; totalDiv.style.padding = '1.5rem'; totalDiv.style.textAlign = 'center';
   const methodLabel = paymentMethod === 'paypal' ? 'PayPal' : 'Bonifico Bancario';
-  totalDiv.innerHTML = `
-    <p style="color: #a3a3a3; font-size: 0.6875rem; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 700; margin: 0;">Totale da pagare</p>
-    <p style="color: #ffffff; font-family: 'Barlow Condensed', sans-serif; font-size: 2.75rem; font-weight: 700; line-height: 1; margin: 0.5rem 0; letter-spacing: -0.02em;">${eur(order.total)}</p>
-    <p style="color: #a3a3a3; font-size: 0.875rem; margin: 0;">Metodo: <strong style="color: #fff;">${methodLabel}</strong></p>
-  `;
+  totalDiv.innerHTML = `<p style="color:#a3a3a3;font-size:0.6875rem;letter-spacing:0.15em;text-transform:uppercase;font-weight:700;margin:0;">Totale da pagare</p><p style="color:#ffffff;font-family:'Barlow Condensed',sans-serif;font-size:2.75rem;font-weight:700;line-height:1;margin:0.5rem 0;letter-spacing:-0.02em;">${eur(order.total)}</p><p style="color:#a3a3a3;font-size:0.875rem;margin:0;">Metodo: <strong style="color:#fff;">${methodLabel}</strong></p>`;
   box.appendChild(totalDiv);
 
   if (paymentMethod === 'bank') {
-    const ibanDiv = document.createElement('div');
-    ibanDiv.className = 'bg-blue-50 border border-blue-200 p-4 text-sm';
-    ibanDiv.innerHTML = `
-      <p class="font-bold text-blue-900 mb-2" style="font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: 0.05em;">Coordinate Bancarie</p>
-      <p class="text-blue-900"><strong>Intestatario:</strong> ${esc(CONFIG.BANK_HOLDER)}</p>
-      <p class="text-blue-900"><strong>IBAN:</strong> <span class="font-mono">${esc(CONFIG.IBAN)}</span></p>
-      <p class="text-blue-900"><strong>Causale:</strong> ${esc(causaleText())}</p>
-    `;
+    const ibanDiv = document.createElement('div'); ibanDiv.className = 'bg-blue-50 border border-blue-200 p-4 text-sm';
+    ibanDiv.innerHTML = `<p class="font-bold text-blue-900 mb-2" style="font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:0.05em;">Coordinate Bancarie</p><p class="text-blue-900"><strong>Intestatario:</strong> ${esc(CONFIG.BANK_HOLDER)}</p><p class="text-blue-900"><strong>IBAN:</strong> <span class="font-mono">${esc(CONFIG.IBAN)}</span></p><p class="text-blue-900"><strong>Causale:</strong> ${esc(causaleText())}</p>`;
     box.appendChild(ibanDiv);
   }
-
-  if (!$('privacyConsent').checked) {
-    const warn = document.createElement('div');
-    warn.className = 'bg-amber-50 border border-amber-300 p-3 text-sm text-amber-800';
-    warn.innerHTML = 'Devi accettare l\'informativa privacy prima di inviare.';
-    box.appendChild(warn);
-  }
-
-  $('reviewModal').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
+  if (!$('privacyConsent').checked) { const warn = document.createElement('div'); warn.className = 'bg-amber-50 border border-amber-300 p-3 text-sm text-amber-800'; warn.innerHTML = 'Devi accettare l\'informativa privacy prima di inviare.'; box.appendChild(warn); }
+  $('reviewModal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
 }
 
-function closeReviewModal() {
-  $('reviewModal').classList.add('hidden');
-  document.body.style.overflow = '';
-  reviewOrder = null;
-}
+function closeReviewModal() { $('reviewModal').classList.add('hidden'); document.body.style.overflow = ''; reviewOrder = null; }
 
 async function proceedWithPayment() {
   if (!$('privacyConsent').checked) { alert('Devi accettare l\'informativa privacy per procedere.'); return; }
   if (!reviewOrder) return;
-  $('reviewModal').classList.add('hidden');
-  document.body.style.overflow = '';
+  $('reviewModal').classList.add('hidden'); document.body.style.overflow = '';
   showLoading();
-  if (paymentMethod === 'paypal') await submitPaypalFlow();
-  else await submitBankFlow();
+  if (paymentMethod === 'paypal') await submitPaypalFlow(); else await submitBankFlow();
 }
 
 function showErrorModal(message) {
@@ -680,62 +549,41 @@ function showErrorModal(message) {
   else if (msg.indexOf('termine') !== -1 || msg.indexOf('SHIRT_DEADLINE') !== -1) { title = 'Termine Scaduto'; }
   else if (msg.indexOf('connessione') !== -1 || msg.indexOf('rete') !== -1) { title = 'Errore di Connessione'; }
   else if (msg.indexOf('server') !== -1) { title = 'Errore del Server'; }
-  var titleEl = document.getElementById('errorModalTitle');
-  if (titleEl) titleEl.textContent = title;
+  var titleEl = document.getElementById('errorModalTitle'); if (titleEl) titleEl.textContent = title;
   $('errorModalMessage').textContent = msg;
-  $('errorModal').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
+  $('errorModal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
 }
-function closeErrorModal() {
-  $('errorModal').classList.add('hidden');
-  document.body.style.overflow = '';
-}
+function closeErrorModal() { $('errorModal').classList.add('hidden'); document.body.style.overflow = ''; }
 
 function paypalUrl(total) { return 'https://www.paypal.me/' + encodeURIComponent(CONFIG.PAYPAL_ME_HANDLE) + '/' + total.toFixed(2) + 'EUR'; }
 
 async function submitPaypalFlow() {
-  if (submitting) return;
-  submitting = true;
+  if (submitting) return; submitting = true;
   $('paypalError').classList.add('hidden');
-  const order = reviewOrder;
-  const url = paypalUrl(order.total);
+  const order = reviewOrder; const url = paypalUrl(order.total);
   const payment = { method: 'PayPal', transactionId: null, status: 'in attesa di pagamento', url: url };
   const result = await sendRegistration(order, payment);
   hideLoading();
   if (!result.ok) { submitting = false; reviewOrder = null; showErrorModal(result.message); return; }
-  window.open(url, '_blank', 'noopener');
-  reviewOrder = null;
-  showSuccess(order, payment, result);
-  submitting = false;
+  window.open(url, '_blank', 'noopener'); reviewOrder = null; showSuccess(order, payment, result); submitting = false;
 }
-
 async function submitBankFlow() {
-  if (submitting || !reviewOrder) return;
-  submitting = true;
+  if (submitting || !reviewOrder) return; submitting = true;
   $('bankError').classList.add('hidden');
   const order = reviewOrder;
   const payment = { method: 'Bonifico bancario', transactionId: null, status: 'in attesa di pagamento' };
   const result = await sendRegistration(order, payment);
   hideLoading();
   if (!result.ok) { submitting = false; reviewOrder = null; showErrorModal(result.message); return; }
-  reviewOrder = null;
-  showSuccess(order, payment, result);
-  submitting = false;
+  reviewOrder = null; showSuccess(order, payment, result); submitting = false;
 }
 
 (async function init() {
   $('bankHolder').textContent = CONFIG.BANK_HOLDER;
   $('bankName').textContent = CONFIG.BANK_NAME;
   $('ibanValue').textContent = CONFIG.IBAN;
-
   await Promise.all([loadClubs(), loadPanini(), loadShirtDeadline(), loadPrices(), loadVisits()]);
-  populateClubSelect();
-  initMotoModels();
-  populateListSelect('pilotPanino', PANINI);
-  populateListSelect('passPanino', PANINI);
-
-  populateShirtDeadlineText();
-  applyShirtDeadline();
-
-  updateTotal();
+  populateClubSelect(); initMotoModels();
+  populateListSelect('pilotPanino', PANINI); populateListSelect('passPanino', PANINI);
+  populateShirtDeadlineText(); applyShirtDeadline(); updateTotal();
 })();
