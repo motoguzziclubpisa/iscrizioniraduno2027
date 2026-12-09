@@ -26,31 +26,12 @@
     </div>
   </header>
 
-  <div class="progress-container" id="progressBar">
-    <div class="progress-step active">
-      <div class="progress-badge"><span class="num">01</span> DATI</div>
-    </div>
-    <div class="progress-step">
-      <div class="progress-badge"><span class="num">02</span> QUOTA</div>
-    </div>
-    <div class="progress-step">
-      <div class="progress-badge"><span class="num">03</span> PASTI</div>
-    </div>
-    <div class="progress-step">
-      <div class="progress-badge"><span class="num">04</span> VISITE</div>
-    </div>
-    <div class="progress-step">
-      <div class="progress-badge"><span class="num">05</span> RIEPILOGO</div>
-    </div>
-    <div class="progress-step">
-      <div class="progress-badge"><span class="num">06</span> PRIVACY</div>
-    </div>
-  </div>
+  <div class="progress-container" id="progressBar"></div>
 
   <main class="page-container">
     <form id="rallyForm" novalidate onsubmit="event.preventDefault();">
 
-      <div class="section" id="section-1">
+      <div class="section" id="section-1" data-step="Dati">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Dati Anagrafici</h2>
@@ -90,7 +71,7 @@
         </div>
       </div>
 
-      <div id="passengerContainer" class="hidden section">
+      <div id="passengerContainer" class="hidden section" data-step="Dati passeggero">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Dati Passeggero</h2>
@@ -107,7 +88,7 @@
         </div>
       </div>
 
-      <div class="section" id="section-3">
+      <div class="section" id="section-3" data-step="Quota pilota">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Quota Pilota</h2>
@@ -144,7 +125,7 @@
         </div>
       </div>
 
-      <div id="passengerRegContainer" class="hidden section">
+      <div id="passengerRegContainer" class="hidden section" data-step="Quota passeggero">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Quota Passeggero</h2>
@@ -181,7 +162,7 @@
         </div>
       </div>
 
-      <div class="section" id="section-5">
+      <div class="section" id="section-5" data-step="Pasti pilota">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Pasti Pilota</h2>
@@ -210,7 +191,7 @@
         </div>
       </div>
 
-      <div id="passengerMealsContainer" class="hidden section">
+      <div id="passengerMealsContainer" class="hidden section" data-step="Pasti passeggero">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Pasti Passeggero</h2>
@@ -239,7 +220,7 @@
         </div>
       </div>
 
-      <div class="section" id="section-visits">
+      <div class="section" id="section-visits" data-step="Visite">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Visite Guidate del Sabato</h2>
@@ -287,13 +268,13 @@
         </div>
       </div>
 
-      <div class="total-card" id="section-riepilogo">
+      <div class="total-card" id="section-riepilogo" data-step="Riepilogo">
         <p class="total-label">Riepilogo finale</p>
         <span id="totalDisplay" class="total-amount">25,00 €</span>
         <ul id="summaryList" class="total-summary"></ul>
       </div>
 
-      <div class="section" id="section-privacy">
+      <div class="section" id="section-privacy" data-step="Privacy">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Privacy & Consenso</h2>
@@ -311,7 +292,7 @@
         </div>
       </div>
 
-      <div class="section">
+      <div class="section" id="section-pagamento" data-step="Pagamento">
         <div class="section-head">
           <div class="section-num section-num-wrapper"></div>
           <h2 class="section-title">Metodo di Pagamento</h2>
@@ -402,37 +383,41 @@
 
   <script src="app.js?v=4"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const sections = [
-        { id: 'section-1', index: 0 },
-        { id: 'section-3', index: 1 },
-        { id: 'section-5', index: 2 },
-        { id: 'section-visits', index: 3 },
-        { id: 'section-riepilogo', index: 4 },
-        { id: 'section-privacy', index: 5 }
-      ];
-      const steps = document.querySelectorAll('.progress-step');
-      const ultimo = sections.length - 1;
+    // Barra di avanzamento: una voce per ogni sezione visibile (data-step)
+    document.addEventListener('DOMContentLoaded', function () {
+      const bar = document.getElementById('progressBar');
+      const elementi = Array.from(document.querySelectorAll('[data-step]'));
 
-      window.addEventListener('scroll', function() {
-        let currentIndex = 0;
-        const scrollPos = window.scrollY + 200;
+      function visibili() {
+        return elementi.filter(el => el.offsetParent !== null);
+      }
 
-        sections.forEach(sec => {
-          const el = document.getElementById(sec.id);
-          if (el && el.offsetParent !== null && scrollPos >= el.offsetTop) {
-            currentIndex = sec.index;
-          }
+      function disegnaBarra() {
+        bar.innerHTML = visibili().map((el, i) =>
+          '<div class="progress-step"><div class="progress-badge"><span class="num">' +
+          String(i + 1).padStart(2, '0') + '</span> ' + el.dataset.step.toUpperCase() + '</div></div>'
+        ).join('');
+      }
+
+      function aggiornaBarra() {
+        const vis = visibili();
+        const steps = bar.querySelectorAll('.progress-step');
+        let corrente = 0;
+        const soglia = window.scrollY + 200;
+
+        vis.forEach((el, i) => {
+          if (soglia >= el.offsetTop) corrente = i;
         });
-
         if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50) {
-          currentIndex = ultimo;
+          corrente = vis.length - 1;
         }
+        steps.forEach((s, i) => s.classList.toggle('active', i === corrente));
+      }
 
-        steps.forEach((step, idx) => {
-          step.classList.toggle('active', idx === currentIndex);
-        });
-      });
+      disegnaBarra();
+      aggiornaBarra();
+      window.addEventListener('scroll', aggiornaBarra);
+      document.addEventListener('change', () => { disegnaBarra(); aggiornaBarra(); });
     });
   </script>
 </body>
